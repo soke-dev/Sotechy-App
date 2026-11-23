@@ -1,0 +1,324 @@
+@import "tailwindcss";
+
+/* Sotechy palette, shared with the customer app and admin: warm cream, Sotechy orange, ink.
+   Each colour is a variable so dark mode can swap the whole set (html[data-theme="dark"]). */
+:root {
+  --c-canvas: #faf7f3;
+  --c-surface: #ffffff;
+  --c-surface-alt: #f2ede6;
+  --c-line: #e9e2d9;
+  --c-ink: #17120e;
+  --c-ink-2: #3a322c;
+  --c-muted: #7f756c;
+  --c-faint: #b3a99f;
+  --c-brand: #f7931e;
+  --c-brand-strong: #e07f0c;
+  --c-brand-soft: #fff1df;
+  --c-sun: #fdb913;
+  /* Dark cards (greeting band, token card) stay dark in both modes */
+  --c-panel: #17120e;
+  /* Highest-contrast fill for dark buttons, active tabs and checked boxes; flips in dark mode */
+  --c-inverse: #17120e;
+  --c-on-inverse: #ffffff;
+  --c-good: #1c8a4c;
+  --c-good-soft: #e4f3e9;
+  --c-warn: #a86a12;
+  --c-warn-soft: #fff3d9;
+  --c-bad: #c9372a;
+  --c-bad-soft: #fbe7e4;
+  color-scheme: light;
+}
+
+/* Same dark palette as the customer app */
+:root[data-theme="dark"] {
+  --c-canvas: #121010;
+  --c-surface: #1c1816;
+  --c-surface-alt: #272220;
+  --c-line: #332c28;
+  --c-ink: #f6f0e9;
+  --c-ink-2: #d8cec4;
+  --c-muted: #a79c90;
+  --c-faint: #6e655d;
+  --c-brand: #f7931e;
+  --c-brand-strong: #ffab52;
+  --c-brand-soft: #3a2914;
+  --c-sun: #fdb913;
+  --c-panel: #2a2420;
+  --c-inverse: #f6f0e9;
+  --c-on-inverse: #17120e;
+  --c-good: #4cc985;
+  --c-good-soft: #15301f;
+  --c-warn: #f2b54f;
+  --c-warn-soft: #33281a;
+  --c-bad: #ff7a6b;
+  --c-bad-soft: #3b1e1a;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-canvas: var(--c-canvas);
+  --color-surface: var(--c-surface);
+  --color-surface-alt: var(--c-surface-alt);
+  --color-line: var(--c-line);
+  --color-ink: var(--c-ink);
+  --color-ink-2: var(--c-ink-2);
+  --color-muted: var(--c-muted);
+  --color-faint: var(--c-faint);
+  --color-brand: var(--c-brand);
+  --color-brand-strong: var(--c-brand-strong);
+  --color-brand-soft: var(--c-brand-soft);
+  --color-sun: var(--c-sun);
+  --color-panel: var(--c-panel);
+  --color-inverse: var(--c-inverse);
+  --color-on-inverse: var(--c-on-inverse);
+  --color-good: var(--c-good);
+  --color-good-soft: var(--c-good-soft);
+  --color-warn: var(--c-warn);
+  --color-warn-soft: var(--c-warn-soft);
+  --color-bad: var(--c-bad);
+  --color-bad-soft: var(--c-bad-soft);
+  --font-sans: var(--font-body);
+  --font-display: var(--font-heading);
+}
+
+@layer base {
+  /* Nothing may push the page wider than the phone: a wide row would make the
+     browser zoom out and drag the fixed tab bar with it. */
+  html,
+  body {
+    overflow-x: clip;
+  }
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-body), system-ui, sans-serif;
+  }
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-heading), var(--font-body), system-ui, sans-serif;
+    letter-spacing: -0.01em;
+  }
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--color-brand);
+    width: 1rem;
+    height: 1rem;
+  }
+  details > summary {
+    cursor: pointer;
+    list-style: none;
+  }
+  details > summary::-webkit-details-marker {
+    display: none;
+  }
+}
+
+/* Horizontal chip rows scroll without showing a scrollbar */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Pop-ups: slide up from the bottom on phones, fade in on larger screens */
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.sheet-anim {
+  animation: sheet-up 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.backdrop-anim {
+  animation: fade-in 0.2s ease-out;
+}
+@media (min-width: 640px) {
+  .sheet-anim {
+    animation: pop-in 0.22s ease-out;
+  }
+}
+/* A side panel: up from the bottom on phones, in from the right on computers */
+@keyframes slide-in-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+.drawer-anim {
+  animation: sheet-up 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (min-width: 640px) {
+  .drawer-anim {
+    animation: slide-in-right 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-anim,
+  .drawer-anim,
+  .backdrop-anim {
+    animation: none;
+  }
+}
+
+/* ---- Sign-in and sign-up: the "Sunrise Market" look (dark brand panel, ink outlines, stickers) ---- */
+.mono {
+  font-family: var(--font-mono-label), ui-monospace, monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.display {
+  font-family: var(--font-heading), sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 0.95;
+}
+.pop {
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.pop:hover:not(:disabled) {
+  transform: translate(-2px, -2px);
+  box-shadow: 5px 5px 0 var(--c-ink);
+}
+.chip {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  background: #17120e;
+  color: #f7931e;
+  transition: transform 0.2s;
+}
+.pop:hover .chip {
+  transform: translateX(4px) rotate(-8deg);
+}
+/* The form's fields: thick ink outlines, an orange shadow while typing */
+.auth-skin label > span:first-child {
+  color: var(--c-ink);
+  font-weight: 700;
+}
+.auth-skin input[class*="border-line"],
+.auth-skin span[class*="rounded-2xl"][class*="border"]:has(> input) {
+  min-height: 56px;
+  border: 2.5px solid var(--c-ink);
+  border-radius: 16px;
+  box-shadow: none;
+  transition: box-shadow 0.15s;
+}
+.auth-skin input[class*="border-line"]:focus,
+.auth-skin span[class*="rounded-2xl"][class*="border"]:has(> input):focus-within {
+  box-shadow: 4px 4px 0 #f7931e;
+  --tw-ring-shadow: 0 0 #0000;
+}
+.auth-skin span[class*="rounded-2xl"][class*="border"]:has(> input) > span:first-child {
+  border-right: 2.5px solid var(--c-ink);
+  background: var(--c-brand-soft);
+  color: var(--c-ink);
+}
+/* The picked "You are selling as" card */
+.auth-skin form button[type="button"][class*="border-ink"] {
+  box-shadow: 4px 4px 0 #f7931e;
+}
+.auth-marquee {
+  display: flex;
+  width: max-content;
+  animation: auth-marquee 26s linear infinite;
+}
+.auth-rise {
+  animation: auth-rise 1.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.auth-stripe {
+  transform-box: fill-box;
+  animation: auth-stripe 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.auth-floaty {
+  animation: auth-floaty 5s ease-in-out infinite;
+}
+.auth-swing {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: auth-swing 3s ease-in-out infinite;
+}
+.auth-draw {
+  stroke-dasharray: 420;
+  animation: auth-draw 1.3s 0.5s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+@keyframes auth-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes auth-rise {
+  from {
+    transform: translateY(70%);
+  }
+}
+@keyframes auth-stripe {
+  from {
+    transform: translateX(-110%);
+  }
+}
+@keyframes auth-floaty {
+  0%,
+  100% {
+    transform: translateY(0) rotate(var(--r, 0deg));
+  }
+  50% {
+    transform: translateY(-12px) rotate(var(--r, 0deg));
+  }
+}
+@keyframes auth-swing {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes auth-draw {
+  from {
+    stroke-dashoffset: 420;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-marquee,
+  .auth-rise,
+  .auth-stripe,
+  .auth-floaty,
+  .auth-swing,
+  .auth-draw {
+    animation: none;
+  }
+}

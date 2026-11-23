@@ -1,0 +1,137 @@
+{
+  "expo": {
+    "name": "Sotechy",
+    "slug": "sotechy-shop",
+    "owner": "moversdigital",
+    "scheme": [
+      "sotechy",
+      "shop.sotechy.app"
+    ],
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/a71865dc-48d0-429f-b345-ce310ac8ea7d"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "shop.sotechy.app",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "associatedDomains": [
+        "applinks:app.sotechy.shop"
+      ]
+    },
+    "android": {
+      "package": "shop.sotechy.app",
+      "googleServicesFile": "./google-services.json",
+      "adaptiveIcon": {
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "app.sotechy.shop",
+              "pathPrefix": "/store"
+            },
+            {
+              "scheme": "https",
+              "host": "app.sotechy.shop",
+              "pathPrefix": "/product"
+            },
+            {
+              "scheme": "https",
+              "host": "app.sotechy.shop",
+              "pathPrefix": "/invite"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-dev-client",
+      "expo-updates",
+      "expo-secure-store",
+      "expo-web-browser",
+      "expo-localization",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#FFFFFF"
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Sotechy uses the camera to scan product barcodes and payment QR codes.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Sotechy uses your photos so you can add pictures to reviews and support requests.",
+          "cameraPermission": "Sotechy uses the camera so you can take pictures for support requests.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Sotechy uses your location to show the nearest store and delivery options.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "locationFullAccuracyPermission": false,
+          "motionUsagePermission": false
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Sotechy uses Face ID so you can sign in quickly and securely."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#F7931E"
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "a71865dc-48d0-429f-b345-ce310ac8ea7d"
+      }
+    }
+  }
+}
