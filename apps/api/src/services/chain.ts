@@ -281,9 +281,10 @@ async function pass(chain: EvmChain, limit: number) {
 }
 
 /**
- * Chains that start partway: X Layer has token changes from 24 November 2026 on (drizzle/0045), not the history
- * before. Tokens earned before then aren't there, so a spend or send takes at most what the wallet holds on that
- * chain, and one with nothing there to take is marked "n/a".
+ * Chains whose spends are checked against what the wallet holds there. X Layer once started at 24 November 2026
+ * (drizzle/0045); since 0046 it gets the whole history, oldest first, so every spend finds its tokens. The check
+ * stays as a safety net: a spend or send takes at most what the wallet holds on that chain, and one with nothing
+ * there to take is marked "n/a", so one bad entry can't hold up the queue.
  */
 const STARTS_LATE: EvmChain[] = ["xlayer"];
 

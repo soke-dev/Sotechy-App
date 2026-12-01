@@ -127,14 +127,31 @@ async function main() {
   const issued = await chain.readContract({ address: STANDARD_RECEIPTS, abi: parseAbi(["function totalIssued() view returns (uint256)"]), functionName: "totalIssued" });
   check("Sotechy's standard receipt is issued on X Layer", issued >= 1n, `${issued} issued`);
 
-  // X Layer starts on 24 Nov 2026: what came before isn't written there (drizzle/0045), and spending older tokens
-  // takes only what the wallet holds on X Layer
+  // History from before 24 Nov 2026: 0045 once left it off X Layer, 0046 puts it back in the queue, oldest first.
+  // A copy made when another chain's contract moved stays off X Layer.
   const ref = (n: number) => `0x${n.toString(16).padStart(64, "0")}`;
-  const [old] = await db.insert(ops).values({ contract: "receipts", kind: "receipt", sourceId: "e2e-old", ref: ref(1), data: {}, createdAt: new Date("2026-11-20T10:00:00Z") }).returning();
+  const fp = `0x${"ab".repeat(32)}`;
+  const [old] = await db
+    .insert(ops)
+    .values({ contract: "receipts", kind: "receipt", sourceId: "e2e-old", ref: ref(1), data: { receiptId: 900_001, to: walletAddress(customer.id), store: 1, fingerprint: fp }, createdAt: new Date("2026-11-20T10:00:00Z") })
+    .returning();
+  const [copy] = await db
+    .insert(ops)
+    .values({ contract: "receipts", kind: "receipt", sourceId: "v2:e2e-old", ref: ref(1), data: { receiptId: 900_001, to: walletAddress(customer.id), store: 1, fingerprint: fp }, createdAt: new Date("2026-11-20T10:00:00Z") })
+    .returning();
   const { readFileSync } = await import("node:fs");
-  await db.execute(sql.raw(readFileSync(new URL("../drizzle/0045_xlayer_starts_today.sql", import.meta.url), "utf8")));
+  const migrate = (file: string) => db.execute(sql.raw(readFileSync(new URL(`../drizzle/${file}`, import.meta.url), "utf8")));
+  await migrate("0045_xlayer_starts_today.sql");
+  const [oldCut] = await db.select().from(ops).where(eq(ops.id, old.id));
+  await db.update(ops).set({ xlayerTx: "n/a", xlayerAt: new Date() }).where(eq(ops.id, copy.id));
+  await migrate("0046_xlayer_full_history.sql");
+  while ((await writeQueued("xlayer", 200)) > 0 && rounds++ < 20);
   const [oldNow] = await db.select().from(ops).where(eq(ops.id, old.id));
-  check("a receipt from before 24 Nov isn't written to X Layer", oldNow.xlayerTx === "n/a");
+  const [copyNow] = await db.select().from(ops).where(eq(ops.id, copy.id));
+  check("a receipt from before 24 Nov is written to X Layer after all", oldCut.xlayerTx === "n/a" && /^0x[0-9a-f]{64}$/i.test(oldNow.xlayerTx ?? ""), `${oldCut.xlayerTx} → ${oldNow.xlayerTx}`);
+  check("a copy from another chain's contract move stays off X Layer", copyNow.xlayerTx === "n/a");
+
+  // The safety net: a spend never takes more than the wallet holds on X Layer, and one with nothing to take isn't stuck
   const someoneElse = "0x000000000000000000000000000000000000dEaD";
   const [bigSpend] = await db.insert(ops).values({ contract: "tokens", kind: "burn", sourceId: "e2e-spend", ref: ref(2), data: { tokenId: 1, amount: Number(mine) + 5000, from: walletAddress(customer.id) } }).returning();
   const [oldSpend] = await db.insert(ops).values({ contract: "tokens", kind: "burn", sourceId: "e2e-old-spend", ref: ref(3), data: { tokenId: 1, amount: 700, from: someoneElse } }).returning();
@@ -142,8 +159,8 @@ async function main() {
   const after = await chain.readContract({ address: TOKENS, abi: tokens, functionName: "balanceOf", args: [walletAddress(customer.id), 1n] });
   const [s1] = await db.select().from(ops).where(eq(ops.id, bigSpend.id));
   const [s2] = await db.select().from(ops).where(eq(ops.id, oldSpend.id));
-  check("spending more than X Layer holds (older tokens) takes what's there", after === 0n && /^0x[0-9a-f]{64}$/i.test(s1.xlayerTx ?? ""), `${mine} → ${after}`);
-  check("spending only older tokens is skipped on X Layer, not stuck", s2.xlayerTx === "n/a" && !!s2.xlayerAt);
+  check("spending more than the wallet holds on X Layer takes what's there", after === 0n && /^0x[0-9a-f]{64}$/i.test(s1.xlayerTx ?? ""), `${mine} → ${after}`);
+  check("a spend with nothing to take on X Layer is skipped, not stuck", s2.xlayerTx === "n/a" && !!s2.xlayerAt);
 
   console.log("\n4. Paying with SOL through NEAR Intents (X Layer is the main chain) → the USDT is held in the escrow");
   const { openIntent, intentsAssets, withIntent } = await import("../src/services/intents");
