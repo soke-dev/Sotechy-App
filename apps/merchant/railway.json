@@ -1,0 +1,13 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": {
+    "builder": "RAILPACK",
+    "buildCommand": "pnpm --filter @sotechy/merchant build",
+    "watchPatterns": ["apps/merchant/**", "packages/shared/**", "pnpm-lock.yaml"]
+  },
+  "deploy": {
+    "startCommand": "cd apps/merchant && node ../../node_modules/next/dist/bin/next start",
+    "sleepApplication": true,
+    "restartPolicyType": "ON_FAILURE"
+  }
+}
