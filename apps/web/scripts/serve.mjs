@@ -25,6 +25,10 @@ const TYPES = {
   ".mp4": "video/mp4",
 };
 
+// Pages: browsers check for a new one every time; Railway's CDN may keep one for an hour, so the service can sleep
+// between visits (the CDN is cleared on every deploy)
+const PAGE_CACHE = "public, max-age=0, s-maxage=3600";
+
 const isFile = (f) => existsSync(f) && statSync(f).isFile();
 
 function send(res, file, status = 200) {
@@ -32,7 +36,7 @@ function send(res, file, status = 200) {
   const hashed = /[\\/]_next[\\/]static[\\/]/.test(file);
   res.writeHead(status, {
     "Content-Type": TYPES[ext] ?? "application/octet-stream",
-    "Cache-Control": ext === ".html" || ext === ".txt" ? "no-cache" : hashed ? "public, max-age=31536000, immutable" : "public, max-age=3600",
+    "Cache-Control": ext === ".html" || ext === ".txt" ? PAGE_CACHE : hashed ? "public, max-age=31536000, immutable" : "public, max-age=3600",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "strict-origin-when-cross-origin",
   });
