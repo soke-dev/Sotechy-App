@@ -6,7 +6,7 @@
     "watchPatterns": ["apps/web/**", "packages/shared/**"]
   },
   "deploy": {
-    "startCommand": "pnpm --filter @sotechy/web start",
+    "startCommand": "node apps/web/scripts/serve.mjs",
     "restartPolicyType": "ON_FAILURE"
   }
 }
