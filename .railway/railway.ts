@@ -27,7 +27,7 @@ export default defineRailway(() => {
       buildCommand: "pnpm --filter @sotechy/api build",
       watchPatterns: ["apps/api/**", "packages/shared/**", "pnpm-lock.yaml"],
     },
-    start: "pnpm --filter @sotechy/api start",
+    start: "cd apps/api && node dist/index.js",
     preDeploy: "pnpm --filter @sotechy/api db:migrate:prod && pnpm --filter @sotechy/api db:seed:prod",
     healthcheck: "/health",
     env: {
@@ -82,7 +82,7 @@ export default defineRailway(() => {
       buildCommand: "pnpm --filter @sotechy/admin build",
       watchPatterns: ["apps/admin/**", "packages/shared/**", "pnpm-lock.yaml"],
     },
-    start: "pnpm --filter @sotechy/admin start",
+    start: "cd apps/admin && node ../../node_modules/next/dist/bin/next start",
     env: {
       NODE_ENV: "production",
       API_URL: "https://${{api.RAILWAY_PUBLIC_DOMAIN}}",
@@ -97,7 +97,7 @@ export default defineRailway(() => {
       buildCommand: "pnpm --filter @sotechy/merchant build",
       watchPatterns: ["apps/merchant/**", "packages/shared/**", "pnpm-lock.yaml"],
     },
-    start: "pnpm --filter @sotechy/merchant start",
+    start: "cd apps/merchant && node ../../node_modules/next/dist/bin/next start",
     env: {
       NODE_ENV: "production",
       API_URL: "https://${{api.RAILWAY_PUBLIC_DOMAIN}}",
@@ -114,7 +114,8 @@ export default defineRailway(() => {
       buildCommand: "pnpm --filter @sotechy/web build",
       watchPatterns: ["apps/web/**", "packages/shared/**", "pnpm-lock.yaml"],
     },
-    start: "pnpm --filter @sotechy/web start",
+    // node directly: a pnpm wrapper would stay in memory beside the server (about 33 MB)
+    start: "node apps/web/scripts/serve.mjs",
     env: {
       NODE_ENV: "production",
     },
@@ -128,7 +129,7 @@ export default defineRailway(() => {
       buildCommand: "pnpm --filter @sotechy/mobile build:web",
       watchPatterns: ["apps/mobile/**", "packages/shared/**", "pnpm-lock.yaml"],
     },
-    start: "pnpm --filter @sotechy/mobile start:web",
+    start: "node apps/mobile/scripts/serve-web.mjs",
     healthcheck: "/health",
     env: {
       NODE_ENV: "production",
