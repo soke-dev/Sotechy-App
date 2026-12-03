@@ -1,0 +1,12 @@
+{
+  "name": "@sotechy-xlayer/circuits",
+  "private": true,
+  "type": "module",
+  "description": "Sotechy's TapeOut circuits: a TAP-02 netlist toolkit, the circuits, and exhaustive tests",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "build": "node src/emit.ts",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "check:reference": "python test/check_reference.py"
+  }
+}

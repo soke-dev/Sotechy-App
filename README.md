@@ -1,194 +1,187 @@
-# Sotechy
+<div align="center">
+  <img src="apps/admin/public/brand/sotechy-icon-512.png" alt="Sotechy" width="80" />
+  <h1>Sotechy × X Layer</h1>
+  <p><strong>The tokenized marketplace of verified stores, on X Layer: pay in USDT, earn store tokens, keep your receipt as an NFT, and let TapeOut circuits decide when your money moves.</strong></p>
+  <p>
+    Live on the <a href="https://apps.apple.com/ng/app/sotechy/id6829889326">App Store</a>, Google Play and the <a href="https://sotechy.shop">web</a>
+  </p>
+  <p>
+    Built for the <strong>X Layer Build X</strong> hackathon (TapeOut) ·
+    <a href="https://sotechy.shop">sotechy.shop</a>
+  </p>
+</div>
 
-Sotechy is a multi-store marketplace. Verified stores sell through the Sotechy app, each with its own storefront and its own reward token, and Sotechy itself is one of those stores (its own electronics catalogue, branches and the **$SOTECHY** token). Sotechy collects every payment, pays stores out, checks every store before it goes live, and runs support.
+---
 
-| App | Path | Stack | Who uses it |
-| --- | --- | --- | --- |
-| Customer app | `apps/mobile` | Expo SDK 58 + Expo Router | Shoppers: Android, iOS **and** web |
-| Merchant dashboard | `apps/merchant` | Next.js 16 + Tailwind | Stores: setup and verification, products, orders, delivery and pickup, payouts, token, promotions, walk-in sales, team |
-| Admin dashboard | `apps/admin` | Next.js 16 + Tailwind | Sotechy: store review, payouts, orders, banners, support, tokens, settings; plus Sotechy's own catalogue, branches and POS |
-| Landing page | `apps/web` | Next.js 16 + Tailwind | Marketing site (sotechy.shop) |
-| API | `apps/api` | Hono + Drizzle ORM + Postgres | Backend for all of the above, on **Railway** |
-| Shared | `packages/shared` | TypeScript | Types, money and token rules, categories, API client |
-| Brand assets | `brand-assets/` | — | Logo and images → `pnpm assets:sync` |
+> **This branch is our X Layer Build X entry.** It holds the whole Sotechy app, plus everything that runs on X Layer in [`xlayer/`](xlayer). **Status: live on X Layer mainnet.** Built for Build X, November to December 2026. The [Status](#status) table says what works today, and [Deployments](#deployments-x-layer-mainnet-chain-196) lists every address.
 
-How tokens, the reserve and payouts work is in [docs/tokens/README.md](docs/tokens/README.md).
+Sotechy is a marketplace of verified stores in Nigeria, live on the App Store, Google Play and the web. Every store has its own reward token, and every order gets a receipt. Buying online there runs on low trust: buyers pay strangers and hope the order arrives, and stores fear buyers who say it never did. This project brings Sotechy's checkout, rewards and receipts onto X Layer, and puts TapeOut circuits in charge of the money between buyer and store.
 
-## What the marketplace does
+## What's on X Layer
 
-- **Stores and verification.** A store signs up in the merchant dashboard, sets up its business (CAC details or as an individual), passes an ID and selfie check (Didit), adds a payout account and names its token. Admin approves it, asks for changes, or declines it, with a note the owner sees.
-- **Products and categories.** Stores list products under the shared departments in `packages/shared/src/market-categories.ts` (the app's menu browses the same tree). Sotechy's own catalogue uses its own categories alongside.
-- **Delivery and pickup.** Each store sets delivery areas with home delivery prices, and up to 5 pickup points per area (each with an optional price of its own and a Google Maps link). New areas and pickup changes wait for admin approval.
-- **Cart and checkout.** One cart can hold several stores; each store checks out on its own. Customers pay by bank transfer (Money Moves direct checkout, Nomba's checkout page or Bachs, picked in Admin → Settings), through Money Moves with stablecoins, or with any coin through NEAR Intents, and can put store tokens towards an order.
-- **Orders.** The store accepts, sends it (with tracking and the driver's phone for pickup), and marks it collected or delivered after ticking what it checked. The customer confirms they got it, or says it didn't arrive and Sotechy follows up.
-- **Payouts.** Each order pays the store in two parts: the first when it accepts, the rest when the customer confirms delivery. Admin sends each payout through Bachs or Flutterwave (`PAYOUT_PROVIDER`), or pays it by hand and marks it paid; the store is emailed.
-- **Store tokens.** Customers earn the store's token on every order (plus $SOTECHY), held until it's paid and released on delivery. They can send tokens to a friend by @username, and spend them at the store. Tokens are recorded on chain (NEAR and Base); every order also gets an on-chain receipt.
-- **Selling tools.** Price offers, store promo codes, paid featuring and banners, walk-in sales that still earn customers tokens, reviews, followers and store news.
-- **Talking to people.** Push notifications and an in-app notifications list, email (Resend), WhatsApp links, and live chat with Sotechy's team in the app.
+### 🛡️ TapeOut decides when the money moves
+A buyer's payment isn't sent to the store. It waits in the Sotechy escrow contract, and **TapeOut circuits decide what happens to it**:
 
-## Getting started
+- **Delivered** (the buyer confirms, or the store shipped and the confirm window passed with no complaint): the store is paid.
+- **Not shipped in time**, or the store cancels: the buyer gets the money back.
+- **A dispute is open**: the money stays put until it's resolved.
 
-Requirements: **Node 22.13+** (`.nvmrc` says 24, so run `nvm use 24`), **pnpm 10**, and a Postgres database (local, Docker, or a Railway Postgres URL).
+The escrow does exactly what the circuits answer. Nobody, Sotechy included, can move the money any other way, and anyone can read the circuits on chain and check the rules.
+
+### 🌍 Pay with any token, settled to the escrow (powered by NEAR Intents)
+A buyer can pay with almost any token on almost any chain: SOL, BTC, ETH, TRX, USDC on Solana and more. NEAR Intents swaps it into the order's exact USDT on X Layer and delivers it to a pay-in address Sotechy holds for that one order. That address signs the same permit a wallet buyer would, and Sotechy puts the USDT in the escrow, so the circuits treat the order like any other. A refund goes back through NEAR Intents as the token the buyer paid with, to the refund address they gave.
+
+### 🪙 Store tokens on X Layer
+Every Sotechy store has its own token, one token id per store on a single multi-token contract (`SotechyTokens`). Shoppers earn a store's token when an order is delivered, send it to friends by username, and spend it at the store.
+
+Every token change from every Sotechy order (earned, spent, sent, or taken back on a refund) is written to X Layer, however the order was paid, and Sotechy pays the gas. An order the circuits refund was never delivered, so it earns nothing.
+
+### 🧾 Receipt NFTs
+Two kinds, both on X Layer. Neither can be sold or sent on, and neither holds amounts or personal data.
+
+- **Escrow receipt** (`SotechyOrderReceipts`): minted to the buyer when they pay into the escrow. It follows the circuits' decisions (paid and held, shipped, on hold during a dispute, delivered, refunded), and its picture is drawn on chain from that status.
+- **Sotechy receipt** (`SotechyReceipts`): every completed Sotechy order gets one, however it was paid. It records the store, the order number, the date and a fingerprint of the full receipt Sotechy keeps, so anyone holding the receipt can check it.
+
+### 🔍 A public order checker on DeWEB
+A page stored on chain, on our circuit's DeWEB container: enter an order number and see where its money is and what the circuits decided.
+
+### 💸 Pay in USDT
+At checkout, a buyer pays the order's total in USDT (USD₮0) on X Layer, from OKX Wallet or any wallet. They need no OKB for gas: they sign a permit, and Sotechy sends the payment and pays the fee. X Layer's fees are a fraction of a cent, and USDT moves from the OKX exchange to X Layer cheaply, which suits Nigerian buyers who already hold dollars there.
+
+### 🏦 Paid in local fiat? Still on X Layer
+Most Sotechy orders are paid in local fiat by bank transfer. The escrow holds only USDT, so a fiat payment stays with Sotechy and the store is paid on Sotechy's usual schedule. The order still earns its store tokens and gets its Sotechy receipt on X Layer, like every other order.
+
+## Where TapeOut is used
+
+The decisions run inside TapeOut circuits, minted on the existing **OrderGuard** processor on X Layer mainnet. Holding the money, the tokens, the receipts and the app run outside circuits.
+
+| Circuit | What it decides | Kind | Gates |
+|---|---|---|---|
+| **Order Verdict** | From the order's facts (paid, store verified, shipped, delivered, confirm window over, ship-by deadline passed, dispute open, dispute won by the buyer, store cancelled): **release** to the store, **refund** the buyer, or neither | Combinational (`eval`) | 27 NAND |
+| **New-Store Limit** | Is this order bigger than a new store is allowed? If so, release waits for a Sotechy review | Combinational (`eval`), an 8-bit comparator | 40 NAND |
+| **Store Breaker** | Has this store just had a dispute? It trips and stays tripped, pausing that store's automatic releases until Sotechy clears it | Sequential (`step`), one LATCH | 5 NAND, 1 LATCH |
+
+Every circuit is checked on every possible input, by our TAP-02 evaluator, by TapeOut's own reference evaluator, and by the real OrderGuard processor on a fork of mainnet. Pinouts and rules: [xlayer/circuits/README.md](xlayer/circuits/README.md).
+
+The circuits are Sotechy's: each is an NFT on X Layer, so other marketplaces can use the same rules.
+
+## How an order goes
+
+```
+Buyer picks "Pay with USDT on X Layer" in the Sotechy app
+  (or any token: NEAR Intents swaps it into the order's exact USDT on X Layer)
+  → the exact total goes into the escrow     → receipt NFT minted: "Paid, held"
+  → the store ships; the buyer taps "I got it" (or the confirm window passes)
+  → anyone calls settle(order): the escrow reads the order's facts, asks the circuits
+      release → the store is paid,          receipt: "Delivered"
+      refund  → the buyer is paid back,     receipt: "Refunded"
+      neither → nothing moves yet (a dispute or review is open)
+```
+
+The delivered order earns the buyer its store tokens and gets its Sotechy receipt, both on X Layer. A refunded order earns nothing.
+
+## Check it yourself
 
 ```bash
-pnpm install
-
-# 1. API
-cp apps/api/.env.example apps/api/.env      # set DATABASE_URL, JWT_SECRET, SEED_ADMIN_*
-pnpm db:migrate                             # create tables
-pnpm --filter @sotechy/api db:seed -- --demo   # config, head office, categories, first admin (+ [DEMO] products)
-pnpm dev:api                                # http://localhost:4000
-
-# 2. Admin dashboard
-cp apps/admin/.env.example apps/admin/.env.local
-pnpm dev:admin                              # http://localhost:3001 — sign in with SEED_ADMIN_EMAIL
-
-# 3. Merchant dashboard
-cp apps/merchant/.env.example apps/merchant/.env.local
-pnpm dev:merchant                           # http://localhost:3002 — open a test store
-
-# 4. Customer app (press w for web, a for Android, i for iOS)
-cp apps/mobile/.env.example apps/mobile/.env
-pnpm dev:mobile
-
-# 5. Landing page
-cp apps/web/.env.example apps/web/.env.local
-pnpm dev:web                                # http://localhost:3000
+git submodule update --init                               # forge-std, for the contracts
+cd xlayer/circuits && npm test && npm run check:reference # Node 22.18+, Python 3; nothing to install
+cd ../contracts && forge test                             # Foundry
+FORK=true forge test --match-path "test/fork/*"           # against the real OrderGuard, on a fork of X Layer mainnet
+bash script/rehearse.sh                                   # the whole launch on a local copy of X Layer
 ```
 
-Leave out `--demo` when seeding production. Demo products are clearly labelled `[DEMO]` and are not real inventory.
+The app side, end to end on a local copy of X Layer mainnet with the real escrow and circuits: `apps/api/dev/xlayer-e2e.mjs`.
 
-### Test everything locally (no Railway, no installs)
+What the contracts do, step by step: [xlayer/contracts/README.md](xlayer/contracts/README.md). Launching on mainnet: [xlayer/docs/LAUNCH.md](xlayer/docs/LAUNCH.md).
 
-```bash
-pnpm dev:local     # API + built-in Postgres + local Money Moves test page, on your Wi-Fi address
-pnpm dev:admin     # admin at http://localhost:3001 (admin@local.test / password123)
-pnpm dev:merchant  # merchant dashboard at http://localhost:3002
-pnpm dev:mobile    # app; set EXPO_PUBLIC_API_URL in apps/mobile/.env to the address dev:local prints
+## Where it is in this repository
+
+| Path | What's in it |
+|---|---|
+| [`xlayer/`](xlayer) | Everything that runs on X Layer, all new for Build X: the circuits and their tests, the escrow, the receipt NFT contract, the deploy scripts and the DeWEB order checker |
+| [`apps/api/src/services/xlayer.ts`](apps/api/src/services/xlayer.ts) | The API's X Layer side: paying into the escrow, mirroring each order step and watching the escrow's events |
+| [`apps/api/src/services/chain.ts`](apps/api/src/services/chain.ts) | Writing every order's store tokens and receipts to X Layer |
+| [`apps/api/src/services/intents.ts`](apps/api/src/services/intents.ts) | Paying with any token through NEAR Intents, settled as USDT into the escrow |
+| [`apps/web/public/pay/usdt.html`](apps/web/public/pay/usdt.html) | The pay page, sotechy.shop/pay/usdt |
+| [`apps/mobile`](apps/mobile) | The Sotechy app: USDT at checkout and where the money is on each order |
+| [`apps/merchant`](apps/merchant), [`apps/admin`](apps/admin) | The store dashboard (payouts follow the circuits) and Sotechy's admin (switches, contracts, operator gas) |
+| [`apps/api/dev/xlayer-e2e.mjs`](apps/api/dev/xlayer-e2e.mjs) | The end-to-end run on a local copy of X Layer mainnet |
+| [`docs/PRODUCT.md`](docs/PRODUCT.md) | The Sotechy marketplace itself: apps, stack and how it runs |
+
+### The Build X changes to the app
+
+All in this branch, live on [sotechy.shop](https://sotechy.shop). `apps/api/dev/xlayer-e2e.mjs` runs them end to end on a local copy of X Layer mainnet, with the real escrow and circuits: USDT paid, released and refunded; every order's store tokens and receipts written to X Layer; and a SOL payment through NEAR Intents, held in the escrow and refunded.
+
+| Commit | What it adds |
+|---|---|
+| [`4921c67`](https://github.com/soke-dev/Sotechy-App/commit/4921c67) | API: pay with USDT on X Layer through the escrow, mirror each order step to it, and watch its events |
+| [`1352599`](https://github.com/soke-dev/Sotechy-App/commit/1352599) | Admin → Settings: Pay with USDT on X Layer, with the escrow's setup and the operator's gas |
+| [`17e4853`](https://github.com/soke-dev/Sotechy-App/commit/17e4853) | The pay page, sotechy.shop/pay/usdt: connect a wallet or open it in OKX Wallet, sign a USD₮0 permit, no OKB needed |
+| [`a893d4b`](https://github.com/soke-dev/Sotechy-App/commit/a893d4b) | App: USDT on X Layer at checkout, and where the money is on each order, with a link to the order checker |
+| [`34f9acc`](https://github.com/soke-dev/Sotechy-App/commit/34f9acc) | Store dashboard: a USDT order's payouts go out when the circuits release the money |
+| [`e836543`](https://github.com/soke-dev/Sotechy-App/commit/e836543) | Store tokens and receipts deployed on X Layer |
+| [`0afb6d1`](https://github.com/soke-dev/Sotechy-App/commit/0afb6d1) | API: every order's store tokens and receipts written to X Layer |
+| [`f8a4743`](https://github.com/soke-dev/Sotechy-App/commit/f8a4743) | Admin → Tokens: X Layer's contracts, what's waiting to be written, and the operator's OKB |
+| [`754fc6b`](https://github.com/soke-dev/Sotechy-App/commit/754fc6b) | API: pay with any token through NEAR Intents, settled as USDT into the escrow, with refunds sent back as the token paid |
+| [`e4854a4`](https://github.com/soke-dev/Sotechy-App/commit/e4854a4) | App: paying with any token says the USDT is held in the escrow on X Layer |
+
+## Status
+
+| Part | Status |
+|---|---|
+| TapeOut circuit format (TAP-02) toolkit, passing the official test vectors | Done |
+| The three circuits, tested on every input, and on the real OrderGuard processor | Done |
+| The escrow, tested with a mock processor and against the real OrderGuard on a mainnet fork | Done |
+| Receipt NFTs, and tokens minted on release | Done |
+| DeWEB order checker page, and its publish script | Done |
+| Launch scripts (tape out, deploy, publish), rehearsed on a copy of mainnet | Done |
+| Mainnet: circuits taped out, contracts deployed, checker published on DeWEB | Done |
+| In the app: the pay page, the order screens, the store and admin views | Done, live |
+| Every order's store tokens and receipts written to X Layer | Done, live |
+| Paying with any token through NEAR Intents, settled to the escrow | Done, live |
+
+## Deployments (X Layer mainnet, chain 196)
+
+| | Where |
+|---|---|
+| TapeOut processor (OrderGuard, processor #272) | [`0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355`](https://www.oklink.com/xlayer/address/0x57F319CF056F72F48cF1dbb670F2A3DB007Aa355) |
+| **Order Verdict** circuit | **#26** on OrderGuard |
+| **New-Store Limit** circuit | **#27** on OrderGuard |
+| **Store Breaker** circuit | **#28** on OrderGuard |
+| `SotechyEscrow` | [`0xdfEE90861e00ed79963edB7e7c11facdBF930310`](https://www.oklink.com/xlayer/address/0xdfEE90861e00ed79963edB7e7c11facdBF930310) |
+| `SotechyOrderReceipts` | [`0x80b42099567D5eF1A8e8421bD38ae6cAc589F180`](https://www.oklink.com/xlayer/address/0x80b42099567D5eF1A8e8421bD38ae6cAc589F180) |
+| `SotechyTokens` (store tokens) | [`0x704c1Fc6e6adb2De17436b509e196F1A57968f7B`](https://www.oklink.com/xlayer/address/0x704c1Fc6e6adb2De17436b509e196F1A57968f7B) |
+| `SotechyReceipts` (a receipt for every order) | [`0x04779caedcc9ecfd28a6a51cf85536be67db01db`](https://www.oklink.com/xlayer/address/0x04779caedcc9ecfd28a6a51cf85536be67db01db) |
+| Order checker on DeWEB | `26.2.272.tape`, at [26-2-272.tapekit.org](https://26-2-272.tapekit.org/) (stored in circuit #26's container [`0xc3595E8d2405BD2df6ceC4Ef73452a41A892F52D`](https://www.oklink.com/xlayer/address/0xc3595E8d2405BD2df6ceC4Ef73452a41A892F52D)) |
+| USD₮0 | [`0x779Ded0c9e1022225f8E0630b35a9b54bE713736`](https://www.oklink.com/xlayer/address/0x779Ded0c9e1022225f8E0630b35a9b54bE713736) |
+
+The circuits' NFTs and the contracts are owned by Sotechy's wallet [`0xB73B75db9Da49F37f6f8aB658355DBE7D1558e89`](https://www.oklink.com/xlayer/address/0xB73B75db9Da49F37f6f8aB658355DBE7D1558e89).
+
+## Repository layout
+
+```
+xlayer/spec/        TapeOut's TAP-02 circuit format, reference evaluator and test vectors (CC0)
+xlayer/circuits/    the TAP-02 toolkit, the three circuits, netlists.json and their exhaustive tests
+xlayer/contracts/   the escrow, the receipt NFT, the launch scripts, and Foundry tests (unit and mainnet fork)
+xlayer/checker/     the order checker page, published on DeWEB
+xlayer/docs/        the mainnet launch guide
+apps/               the Sotechy app (Expo), store and admin dashboards (Next.js), website and API (Hono)
+packages/           shared types and rules, and the store-token and receipt contracts
 ```
 
-`dev:local` keeps its data in `apps/api/.local-db` (delete the folder to start fresh) and adds demo products. Payments go through a local stand-in for Money Moves: a test page where you choose bank transfer, crypto or the app (or simulate an underpayment), which then sends a signed webhook and returns you to the app. No real money moves.
+## Hackathon work and baseline
 
-## How it fits together
+- **Everything in `xlayer/` is new**, written for Build X.
+- **Baseline:** the rest of this repository, the Sotechy marketplace, existed before the event. Its store-token and receipt contracts are reused unchanged, deployed on X Layer during the event. Only the Build X changes to the app, listed above, are part of this entry.
 
-```
-Customer app (Expo) ────────┐
-Merchant dashboard (Next.js) ┼──► API (Hono, Railway) ──► Postgres (Railway)
-Admin dashboard (Next.js) ───┤        │  ▲
-Landing page (Next.js) ──────┘        │  └── Money Moves, Nomba, NEAR Intents (payments)
-                                      ├──► NEAR, Base (store tokens, receipts)
-                                      ├──► Resend (email), Expo push
-                                      └──► Didit (store owners' ID checks)
-```
+## Built with
 
-### Rules the API enforces (from the business blueprint)
+TapeOut (OrderGuard processor, TAP-02 netlists, DeWEB) · X Layer mainnet (chain 196) · USD₮0 · NEAR Intents · Solidity and Foundry · TypeScript and viem · Sotechy's app (Expo), dashboards (Next.js) and API (Hono)
 
-- **Server-side totals.** Prices, discounts and delivery fees are computed in `apps/api/src/services/orders.ts`, and the client only sends variant IDs and quantities.
-- **No overselling.** Stock rows are locked (`SELECT … FOR UPDATE`) inside transactions. Unpaid orders *reserve* stock, payment *commits* it, and expired holds are released automatically every minute.
-- **Paid only when verified.** An order becomes paid only through one of three paths:
-  1. the payment provider confirming it: a Money Moves webhook with a valid `mm-signature` (HMAC-SHA256, at most five minutes old) after the payment is re-read from the Money Moves API; a Nomba payment that Nomba's API reports as `SUCCESS` for our reference; or a NEAR Intents swap that 1Click reports as `SUCCESS`. Each event is handled once;
-  2. a manager confirming a bank transfer in Admin → Payments, with the reference recorded (walk-in sales);
-  3. cash or POS-terminal payment confirmed at the till by staff.
-  Screenshots and customer-submitted hashes never mark an order paid.
-- **Idempotent.** Checkout requires an idempotency key, and payment confirmation is safe to repeat.
-- **Prices captured at checkout.** Order items store the price and cost at the time of purchase.
-- **Roles.** `customer` → `staff` (POS at their branch) → `manager` (stock, payment verification, products, reports) → `admin` (settings, staff, branches, stores, payouts, audit log). A store has its own team roles (owner and invited staff) in the merchant dashboard.
-- **One store per order.** Each order comes from one seller, and the store's delivery or pickup price is worked out on the server from its approved areas and the pickup point chosen.
-- **Stores sell once verified.** Products, orders and payouts need a store Sotechy has approved; a store waiting for review can look around but not sell.
-- **Audit trail** for payments, refunds, stock changes, order status changes and settings.
-- **Cost prices are never returned** by storefront endpoints. Profit is shown only when cost data exists.
-- **No private keys.** Only public crypto receiving addresses are stored.
+## Team
 
-## Deploying to Railway
+Sotechy, Nigeria · [sotechy.shop](https://sotechy.shop) · hello@sotechy.shop · [@sotechyshop](https://x.com/sotechyshop)
 
-Railway deploys from GitHub: **pushing to `main` deploys** the `api`, `admin` and `merchant` services (and the landing page). Each API deploy runs the database migrations first (`pnpm --filter @sotechy/api db:migrate:prod`, the pre-deploy command), then starts the API. To keep deploys down, give each service Watch Paths so it only rebuilds for its own code (for example `/apps/api/**` and `/packages/**` for the API).
+## License
 
-The service setup is also described in [`.railway/railway.ts`](.railway/railway.ts). Secrets aren't in the repo: set them in each service's Variables. Every API variable is explained in [`apps/api/.env.example`](apps/api/.env.example).
-
-**Money Moves.** In the Money Moves dashboard, create an API key and add a webhook endpoint `https://<api-domain>/payments/webhooks/moneymoves`. Put the key and the webhook's `whsec_…` secret in the api service. Admin → Settings shows whether the connection works and the exact webhook URL.
-
-**Chain keys.** The keys that send token and receipt transactions (the NEAR operator `api.sotechy.near`, and the Base operator) stay out of the repo. The contract owner key is kept off Railway entirely and only used locally when needed.
-
-**Customer app.** Point it at the API with `EXPO_PUBLIC_API_URL=https://<api-domain>` in `apps/mobile/.env`. Build Android and iOS with EAS: `cd apps/mobile && npx eas-cli@latest build`.
-
-## Running Sotechy from the admin dashboard
-
-| Admin page | What it controls |
-| --- | --- |
-| **Merchants** | Review stores (ID check result, business details, payout account), then approve, ask for changes or decline. Suspend or reinstate live stores. |
-| **Delivery areas** | Approve or decline stores' delivery areas and pickup points |
-| **Merchant payouts** | Each store's first and final payments: pay by hand and mark paid, hold or release, paybacks for cancelled orders, payout plans |
-| **Featured stores**, **Banners** | Paid featuring and Home banners (built-in, Sotechy's own, and stores') |
-| **Order reviews** | Orders that need Sotechy: "didn't get it", pickup location changes, paybacks |
-| **Support** | Live chat with customers, with photos |
-| **Tokens** | Store tokens, $SOTECHY, the reserve and recycling pool, and on-chain status |
-| **App switches** | Online ordering, delivery, pickup, promo codes, reviews, dollar estimates, low-stock badges, live chat, WhatsApp ordering, sign-ups, Google sign-in, **maintenance mode** (with message) and the **announcement bar**. Each switch saves straight away; the app picks changes up within a minute. The API enforces them too. |
-| **Home banners** | The Home carousel: text, colour, picture upload, what it opens (category, product, Deals or a link), order, start/end dates, show/hide. With none on, the app shows its built-in banners. |
-| Products, Categories | Everything on a product page, including photo uploads, key features, what's in the box, specs and options. Categories have pictures and sub-categories. |
-| Inventory, Suppliers | Stock per branch, adjustments, transfers, purchase orders |
-| Orders, Payments & refunds | Order status and tracking updates; Money Moves payments are confirmed automatically by webhook |
-| Promotions | Promo codes and automatic offers |
-| Reviews | Hide or show customer reviews |
-| Customers | Block or unblock accounts |
-| Settings | Money Moves connection status, the dollar exchange rate (live from Money Moves or your own), delivery fees, support phone / email / WhatsApp, stock hold time |
-| Branches, Staff & roles, Audit log, Reports | As named |
-
-## iOS development build (testing designs and updates)
-
-The customer app uses an Expo **development build**: your own installable app containing every native package we need, so day-to-day design changes load straight from your computer with no rebuild. Rebuild only when you add a package with native code.
-
-One-time setup (in your own terminal: Apple asks for your Apple ID and 2-factor code):
-
-```bash
-cd apps/mobile
-npx eas-cli@latest login                  # Expo account
-npx eas-cli@latest device:create          # register your iPhone (open the link on the phone)
-pnpm build:ios:dev                        # signs with your Apple Developer account and builds in the cloud
-```
-
-Install the build on the iPhone from the link or QR code EAS gives you (on iOS 16+, also turn on Settings → Privacy & Security → Developer Mode). Then every day:
-
-```bash
-pnpm dev:mobile                           # scan the QR code with the iPhone camera, and it opens in the Sotechy dev app
-```
-
-The phone and computer must be on the same Wi-Fi (or run `npx expo start --tunnel`). Set `EXPO_PUBLIC_API_URL` in `apps/mobile/.env` to your computer LAN IP or the Railway API URL.
-
-**Sharing updates without a cable or rebuild:** `pnpm --filter @sotechy/mobile update:dev` publishes the current JavaScript to the `development` channel (EAS Update). Testers open it from the dev app.
-
-Native packages already included: camera and barcode/QR scanning, image picker, location, push notifications, Face ID, haptics, clipboard, sharing and printing (receipts), file system, WebView (payment pages), network status, Reanimated and Gesture Handler, SVG, FlashList, gradients and blur, keyboard controller, localization, store review and OTA updates.
-
-## Google sign-in
-
-The app has "Continue with Google", and the API verifies Google's ID token before signing anyone in. To switch it on:
-
-1. In Google Cloud Console, create OAuth client IDs: **iOS** (bundle ID `shop.sotechy.app`), **Android** (package `shop.sotechy.app` plus your signing SHA-1), and **Web**.
-2. Put them in `apps/mobile/.env` (`EXPO_PUBLIC_GOOGLE_*_CLIENT_ID`) and, comma-separated, in the API's `GOOGLE_CLIENT_IDS`.
-3. iOS: add the reversed iOS client ID (`com.googleusercontent.apps.XXXX`) to `scheme` in `apps/mobile/app.json`, e.g. `"scheme": ["sotechy", "com.googleusercontent.apps.XXXX"]`.
-4. **Rebuild the dev app** (`pnpm --filter @sotechy/mobile build:ios:dev`). Google sign-in uses `expo-crypto`, a native module. Older builds show a friendly "needs the latest app build" message instead of crashing.
-
-It uses `expo-auth-session`'s Google provider. Expo now recommends `@react-native-google-signin/google-signin` for native Google sign-in, so consider switching before release.
-
-## Brand assets
-
-Put the logo and images in `brand-assets/`, run `pnpm assets:sync`, and commit. See [brand-assets/README.md](brand-assets/README.md). The images you added to `apps/mobile/assets` were moved there.
-
-## Payments and payouts
-
-| What | How it works |
-| --- | --- |
-| **Bank transfer at checkout** | Admin → Settings picks the provider: Money Moves direct checkout, Nomba's checkout page (bank transfer or card), or Bachs. Nomba payments are confirmed only when Nomba's API says `SUCCESS` for our reference. |
-| **Crypto at checkout** | Stablecoins through Money Moves, and any coin on any chain through NEAR Intents (Admin → Settings → Pay with crypto). |
-| **Payouts to stores** | Sent through Bachs (default) or Flutterwave, set with `PAYOUT_PROVIDER`, or paid by hand and marked paid. |
-| Order size | Online payment works for orders from ₦100 to ₦1,000,000. Bigger orders are asked to split the order or contact the store. |
-| Policies | Terms, delivery, returns, warranty and privacy, in `apps/web/src/app/policies` |
-
-## Useful commands
-
-```bash
-pnpm typecheck                         # all packages
-pnpm --filter @sotechy/api db:generate # after editing apps/api/src/db/schema.ts
-pnpm --filter @sotechy/api db:studio   # browse the database
-pnpm assets:sync                       # copy brand-assets into the apps
-pnpm dev:local                         # API + database + payment test page, all on your computer
-```
+The X Layer code is MIT, see [xlayer/LICENSE](xlayer/LICENSE). The files in `xlayer/spec/` are TapeOut's, dedicated to the public domain (CC0).
