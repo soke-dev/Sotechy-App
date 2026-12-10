@@ -78,6 +78,19 @@ const ArrowIcon = () => (
     <path d="M5 12h14M13 6l6 6-6 6" />
   </svg>
 );
+/** A small shopfront (the Sell section's picture in miniature), for Sell on Sotechy */
+const StoreIcon = ({ className = "" }: { className?: string }) => (
+  <svg viewBox="0 0 40 40" aria-hidden className={`shrink-0 ${className}`}>
+    <g stroke="#FFF1DF" strokeWidth="2" strokeLinejoin="round">
+      <rect x="6" y="17" width="28" height="19" fill="#FFF6EA" />
+      <path d="M3 7h34v9H3z" fill="#F7931E" />
+      <path d="M11.5 7v9M20 7v9M28.5 7v9" strokeWidth="4" />
+      <path d="M3 16c2 3.5 6.5 3.5 8.5 0 2 3.5 6.5 3.5 8.5 0 2 3.5 6.5 3.5 8.5 0 2 3.5 6.5 3.5 8.5 0" fill="#F7931E" />
+      <rect x="9.5" y="23" width="10" height="8" rx="1" fill="#3A2914" />
+      <rect x="23" y="23" width="8" height="13" fill="#F27405" />
+    </g>
+  </svg>
+);
 const Chip = ({ className = "" }: { className?: string }) => (
   <span className={`chip ${className}`}>
     <ArrowIcon />
@@ -189,7 +202,7 @@ export default function Home() {
               <p className="mt-8 max-w-[520px] text-lg leading-relaxed text-[#FFF1DF]/70 sm:text-xl">
                 Home appliances, phones and gadgets, fashion, beauty, groceries and so much more from stores you can trust. Delivered to your door, with tokens you earn on every order.
               </p>
-              {/* Both stores on one row, the web shop under them */}
+              {/* Both stores on one row; shopping and selling on the web under them */}
               <div className="mt-9 flex w-full max-w-[440px] flex-col gap-3">
                 <div className="flex gap-3">
                   <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" className="pop flex min-w-0 flex-1 items-center gap-2 rounded-[18px] border-2 border-[#FFF1DF] bg-[#FFF1DF] px-3 py-2.5 text-foreground sm:gap-3 sm:px-[18px] sm:py-3">
@@ -207,9 +220,16 @@ export default function Home() {
                     </span>
                   </a>
                 </div>
-                <a href={APP_URL} className="pop display flex min-h-[60px] items-center justify-center gap-3 rounded-[18px] border-2 border-brand bg-brand pl-6 pr-3.5 text-xl tracking-normal text-foreground">
-                  Shop on the web <Chip />
-                </a>
+                {/* Shoppers and stores side by side */}
+                <div className="flex gap-3">
+                  <a href={APP_URL} className="pop display flex min-h-[60px] min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-[18px] border-2 border-brand bg-brand px-2 text-[15px] tracking-normal text-foreground sm:gap-3 sm:pl-5 sm:pr-3 sm:text-xl">
+                    Shop on the web <Chip className="max-sm:!hidden" />
+                  </a>
+                  <a href={MERCHANT_URL} className="pop display flex min-h-[60px] min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[18px] border-2 border-[#FFF1DF] px-2 text-[15px] tracking-normal text-[#FFF1DF] sm:gap-3 sm:pl-5 sm:pr-3 sm:text-xl">
+                    <StoreIcon className="h-[22px] w-[22px] sm:h-[32px] sm:w-[32px]" />
+                    Sell on Sotechy
+                  </a>
+                </div>
               </div>
             </div>
 
