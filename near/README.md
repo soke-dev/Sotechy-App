@@ -1,6 +1,6 @@
 # Sotechy on NEAR
 
-Sotechy is a live, tokenized marketplace of verified stores: on the App Store and the web at [sotechy.shop](https://sotechy.shop) (Android coming soon), with a merchant dashboard for stores. Every store has its own reward token: customers earn it on every order, can send it to a friend in the app, and spend it at that store.
+Sotechy is a live, tokenized marketplace of verified stores: on the [App Store](https://apps.apple.com/ng/app/sotechy/id6829889326), [Google Play](https://play.google.com/store/apps/details?id=shop.sotechy.app) and the web at [sotechy.shop](https://sotechy.shop), with a merchant dashboard for stores. Every store has its own reward token: customers earn it on every order, can send it to a friend in the app, and spend it at that store.
 
 This folder is what we built for the NEAR Hackathon to bring Sotechy to NEAR. One contract does both on-chain jobs:
 

@@ -11,7 +11,7 @@ const word = Nunito({ variable: "--font-word", subsets: ["latin"], weight: ["900
 
 export const metadata: Metadata = {
   title: "Sotechy: Shop stores you can trust",
-  description: "A marketplace of verified Nigerian stores: phones, fashion, beauty, groceries, home appliances and more, with delivery or pickup and tokens on every order. Get the iPhone app, or shop on the web; the Android app is coming soon.",
+  description: "A marketplace of verified Nigerian stores: phones, fashion, beauty, groceries, home appliances and more, with delivery or pickup and tokens on every order. Get the app on the App Store or Google Play, or shop on the web.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

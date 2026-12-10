@@ -1,11 +1,11 @@
-// sotechy.shop: what Sotechy is and where to shop (the iPhone app, the web app, and the Android app coming soon).
+// sotechy.shop: what Sotechy is and where to shop (the iPhone and Android apps, and the web app).
 // "Sunrise Market": the brand's sunrise stripes, ink outlines and stickers, with a little motion throughout.
 import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { anyCategory, BUSINESS, MARKET_DEPARTMENTS } from "@sotechy/shared";
 import { DownloadMenu } from "@/components/download-menu";
-import { APP_STORE_URL, AppleLogo, PlayLogo } from "@/components/store-logos";
+import { APP_STORE_URL, AppleLogo, PLAY_STORE_URL, PlayLogo } from "@/components/store-logos";
 import { TokenCounter } from "@/components/token-counter";
 
 const APP_URL = "https://app.sotechy.shop";
@@ -140,8 +140,8 @@ export default function Home() {
   return (
     <div className="overflow-hidden bg-[#FFF6EA]">
       {/* Announcement */}
-      <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" className="block bg-foreground px-4 py-2.5 text-center text-[13px] text-[#FFF1DF]">
-        <span className="mono text-[#FDB913]">New</span>&nbsp;&nbsp;The Sotechy app is live on the App Store&nbsp;&nbsp;
+      <a href="#get" className="block bg-foreground px-4 py-2.5 text-center text-[13px] text-[#FFF1DF]">
+        <span className="mono text-[#FDB913]">New</span>&nbsp;&nbsp;The Sotechy app is live on the App Store and Google Play&nbsp;&nbsp;
         <span className="arr">
           <ArrowIcon />
         </span>
@@ -199,14 +199,13 @@ export default function Home() {
                       <span className="display block whitespace-nowrap text-base tracking-normal sm:text-xl">App Store</span>
                     </span>
                   </a>
-                  <span aria-disabled className="relative flex min-w-0 flex-1 cursor-default items-center gap-2 rounded-[18px] border-2 border-[#FFF1DF]/35 px-3 py-2.5 sm:gap-3 sm:px-[18px] sm:py-3">
+                  <a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer" className="pop flex min-w-0 flex-1 items-center gap-2 rounded-[18px] border-2 border-[#FFF1DF] bg-[#FFF1DF] px-3 py-2.5 text-foreground sm:gap-3 sm:px-[18px] sm:py-3">
                     <PlayLogo size={22} />
                     <span className="leading-tight">
-                      <span className="block text-[11px] opacity-70">Coming soon on</span>
+                      <span className="block text-[11px] opacity-70">Get it on</span>
                       <span className="display block whitespace-nowrap text-base tracking-normal sm:text-xl">Google Play</span>
                     </span>
-                    <span className="mono absolute -right-2 -top-3 rounded-full border-2 border-foreground bg-[#FDB913] px-2 py-0.5 text-[10px] tracking-[0.08em] text-foreground">Soon</span>
-                  </span>
+                  </a>
                 </div>
                 <a href={APP_URL} className="pop display flex min-h-[60px] items-center justify-center gap-3 rounded-[18px] border-2 border-brand bg-brand pl-6 pr-3.5 text-xl tracking-normal text-foreground">
                   Shop on the web <Chip />
@@ -633,13 +632,13 @@ export default function Home() {
                     <span className="display block text-xl tracking-normal">App Store</span>
                   </span>
                 </a>
-                <span aria-disabled className="inline-flex cursor-default items-center gap-3 rounded-[18px] border-2 border-dashed border-foreground bg-[#FFF1DF] px-5 py-3">
+                <a href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer" className="pop inline-flex items-center gap-3 rounded-[18px] border-2 border-foreground bg-foreground px-5 py-3 text-[#FFF1DF]">
                   <PlayLogo size={22} />
                   <span className="leading-tight">
-                    <span className="block text-[11px] opacity-70">Coming soon on</span>
+                    <span className="block text-[11px] opacity-70">Get it on</span>
                     <span className="display block text-xl tracking-normal">Google Play</span>
                   </span>
-                </span>
+                </a>
               </div>
             </div>
             <div className="relative h-[300px] sm:h-[430px]">

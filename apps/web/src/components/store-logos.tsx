@@ -1,5 +1,6 @@
 // The app stores' marks, and where the apps are
 export const APP_STORE_URL = "https://apps.apple.com/ng/app/sotechy/id6829889326";
+export const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=shop.sotechy.app";
 
 export function AppleLogo({ size = 22 }: { size?: number }) {
   return (

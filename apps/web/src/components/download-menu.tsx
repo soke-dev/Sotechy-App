@@ -1,7 +1,7 @@
 "use client";
-// The header's Download button: a small menu with the App Store (out now) and Google Play (coming soon)
+// The header's Download button: a small menu with the App Store (out now) and Google Play
 import { useEffect, useRef, useState } from "react";
-import { APP_STORE_URL, AppleLogo, PlayLogo } from "./store-logos";
+import { APP_STORE_URL, AppleLogo, PLAY_STORE_URL, PlayLogo } from "./store-logos";
 
 export function DownloadMenu() {
   const [open, setOpen] = useState(false);
@@ -53,16 +53,24 @@ export function DownloadMenu() {
               <path d="M7 17 17 7M8 7h9v9" />
             </svg>
           </a>
-          <div aria-disabled className="flex cursor-default items-center gap-3 rounded-xl px-3 py-2.5">
+          <a
+            href={PLAY_STORE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-3 rounded-xl px-3 py-2.5 transition hover:bg-brand-soft"
+          >
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f2ede6]">
               <PlayLogo size={20} />
             </span>
             <span className="min-w-0 flex-1 leading-tight">
-              <span className="block text-[11px] font-medium text-muted">Coming soon on</span>
-              <span className="block font-display text-base font-bold text-ink-2">Google Play</span>
+              <span className="block text-[11px] font-medium text-muted">Get it on</span>
+              <span className="block font-display text-base font-bold">Google Play</span>
             </span>
-            <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-strong">Soon</span>
-          </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="text-muted">
+              <path d="M7 17 17 7M8 7h9v9" />
+            </svg>
+          </a>
         </div>
       )}
     </div>

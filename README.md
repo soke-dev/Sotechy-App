@@ -2,6 +2,8 @@
 
 Sotechy is a multi-store marketplace. Verified stores sell through the Sotechy app, each with its own storefront and its own reward token, and Sotechy itself is one of those stores (its own electronics catalogue, branches and the **$SOTECHY** token). Sotechy collects every payment, pays stores out, checks every store before it goes live, and runs support.
 
+**Get the app:** [App Store](https://apps.apple.com/ng/app/sotechy/id6829889326) · [Google Play](https://play.google.com/store/apps/details?id=shop.sotechy.app) · [the web](https://app.sotechy.shop) · [sotechy.shop](https://sotechy.shop)
+
 | App | Path | Stack | Who uses it |
 | --- | --- | --- | --- |
 | Customer app | `apps/mobile` | Expo SDK 58 + Expo Router | Shoppers: Android, iOS **and** web |
