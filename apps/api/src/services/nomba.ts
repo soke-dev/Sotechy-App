@@ -152,7 +152,8 @@ export async function nombaCheckoutPayment(reference: string): Promise<NombaChec
   // What Nomba reported, for the logs: an order that stays open shows here too
   if (status || json?.code !== "00") console.log(`Nomba checkout ${reference}: code ${json?.code ?? "-"}, status ${status || "-"}, amount ${Number.isFinite(amount) ? amount : "-"}`);
   return {
-    paid: json?.code === "00" && status === "SUCCESS",
+    // Nomba says "SUCCESS" in some places and "PAYMENT SUCCESSFUL" in others; never "UNSUCCESSFUL" or a failure
+    paid: json?.code === "00" && /SUCCESS/.test(status) && !/UNSUCCESS|FAIL/.test(status),
     status,
     amount: Number.isFinite(amount) ? amount : null,
     transactionId: (tx.transactionId ?? tx.id ?? d.transactionId ?? null) as string | null,
