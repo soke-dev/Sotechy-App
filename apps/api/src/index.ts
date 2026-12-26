@@ -7,6 +7,8 @@ import { startChainWorker } from "./services/chain";
 import { startNearWorker } from "./services/near";
 import { startIntentsWatcher } from "./services/intents";
 import { startXlayerWatcher } from "./services/xlayer";
+import { startStellarWorker } from "./services/stellar";
+import { confirmPayment } from "./services/orders";
 
 serve({ fetch: app.fetch, port: env.PORT, hostname: "0.0.0.0" }, (info) => {
   console.log(`Sotechy API listening on http://localhost:${info.port}`);
@@ -25,6 +27,8 @@ startNearWorker();
 startIntentsWatcher();
 // Pay with USDT on X Layer: watch the escrow, and settle what its circuits decide
 startXlayerWatcher();
+// Stellar: USDC payments to the treasury, receipts, and store tokens on passkey wallets
+startStellarWorker(confirmPayment);
 
 // Check payouts on their way, and send due ones when automatic sending is on.
 setInterval(() => {

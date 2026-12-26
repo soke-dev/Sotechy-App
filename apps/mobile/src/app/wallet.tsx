@@ -19,6 +19,7 @@ import { formatTokens, shortAddress, tokenNaira } from "@/lib/marketplace";
 import { colors, fonts, gutter, radius, space } from "@/lib/theme";
 import { useAsync } from "@/lib/use-async";
 import { refreshHeldTokens } from "@/lib/held-tokens";
+import { StellarWalletCard } from "@/components/stellar-wallet";
 
 function ActionButton({ icon, label, onPress, primary }: { icon: IconName; label: string; onPress: () => void; primary?: boolean }) {
   return (
@@ -210,6 +211,9 @@ export default function WalletScreen() {
             })}
           </View>
         </View>
+
+        {/* The shopper's own passkey wallet on Stellar, when it's on */}
+        <StellarWalletCard />
 
         {/* The last 10 movements; the rest are under Activity */}
         <View style={{ gap: space.sm }}>

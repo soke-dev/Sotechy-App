@@ -1,0 +1,487 @@
+// Sotechy on Stellar, built from Stellar's own parts (no contract of our own to deploy):
+// - Payments: USDC to Sotechy's treasury, from any Stellar wallet. Paying with another asset converts on Stellar's
+//   exchange in the same transaction (a path payment), so the treasury always gets the exact USDC. Each order's
+//   payment carries the order number as its memo; the watcher matches it and marks the order paid.
+// - Receipts: each step of an order's receipt (paid, on its way, delivered, refunded) is recorded by a Sotechy
+//   transaction whose memo is the receipt's fingerprint (keccak256 of the full receipt), so anyone holding the
+//   receipt can check it against the chain.
+// - Store tokens: every store's token is a Stellar asset issued by Sotechy's operator account, through its built-in
+//   asset contract. Tokens go to shoppers who made a passkey wallet (a smart account they control with Face ID or a
+//   fingerprint). The asset needs Sotechy's authorisation to hold and Sotechy can claw it back, so a token can't be
+//   sold or sent outside Sotechy: it's spent at its store, which claws it back.
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import {
+  Account,
+  Address,
+  Asset,
+  AuthClawbackEnabledFlag,
+  AuthRequiredFlag,
+  AuthRevocableFlag,
+  Contract,
+  Horizon,
+  Keypair,
+  Memo,
+  nativeToScVal,
+  Networks,
+  Operation,
+  rpc,
+  scValToNative,
+  TransactionBuilder,
+  xdr,
+  type FeeBumpTransaction,
+  type Transaction,
+} from "@stellar/stellar-sdk";
+import { db, schema } from "../db/client";
+import { env } from "../env";
+import { STAFF } from "../lib/auth";
+import { badRequest, HttpError } from "../lib/errors";
+import { MAX_TRIES } from "./chain";
+import { getUsdRate } from "./moneymoves";
+import { getSetting } from "./settings";
+
+const ops = schema.chainOps;
+type Op = typeof ops.$inferSelect;
+
+const mainnet = env.STELLAR_NETWORK === "mainnet";
+export const STELLAR_PASSPHRASE = mainnet ? Networks.PUBLIC : Networks.TESTNET;
+export const STELLAR_RPC = env.STELLAR_RPC_URL ?? (mainnet ? "https://mainnet.sorobanrpc.com" : "https://soroban-testnet.stellar.org");
+export const STELLAR_HORIZON = env.STELLAR_HORIZON_URL ?? (mainnet ? "https://horizon.stellar.org" : "https://horizon-testnet.stellar.org");
+export const STELLAR_EXPLORER = `https://stellar.expert/explorer/${mainnet ? "public" : "testnet"}`;
+/** Circle's USDC on Stellar (on testnet another issuer can stand in, STELLAR_TEST_USDC_ISSUER, for end-to-end tests) */
+export const USDC = mainnet
+  ? new Asset("USDC", "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN")
+  : new Asset("USDC", env.STELLAR_TEST_USDC_ISSUER ?? "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5");
+/** Passkey wallets: OpenZeppelin smart accounts (smart-account-kit 0.11, stellar-accounts 0.8) */
+export const WALLET_WASM_HASH = "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1";
+/** The contract that checks passkey (WebAuthn) signatures for those wallets, on mainnet (stellar-accounts 0.8) */
+export const WEBAUTHN_VERIFIER = "CB7HENHJ7NF34I5FFXQK7D5I3WWQRGB5O5XO77D3NXMT7LM7LOKRQ5YR";
+/** The most Sotechy pays to put one passkey wallet on Stellar */
+const MAX_WALLET_FEE_STROOPS = 15_000_000; // 1.5 XLM
+/** Whole store tokens to the asset's units (7 decimals) */
+const UNITS = 10_000_000n;
+
+const operator = env.STELLAR_OPERATOR_SECRET ? Keypair.fromSecret(env.STELLAR_OPERATOR_SECRET) : null;
+const treasury = env.STELLAR_TREASURY ?? null;
+const writesAllowed = env.NODE_ENV === "production" || env.CHAIN_WRITES_IN_DEV === "true";
+const horizon = new Horizon.Server(STELLAR_HORIZON);
+const soroban = new rpc.Server(STELLAR_RPC);
+
+/** Set up on this server: the operator's key and the treasury */
+export const stellarOn = () => !!operator && !!treasury;
+export const stellarOperator = () => operator?.publicKey() ?? null;
+export const stellarTreasury = () => treasury;
+
+export type StellarMode = "off" | "staff" | "everyone";
+export async function stellarMode(): Promise<StellarMode> {
+  const s = await getSetting<{ mode?: StellarMode }>("stellar");
+  return s?.mode === "staff" || s?.mode === "everyone" ? s.mode : "off";
+}
+
+/** Whether this person sees Stellar at checkout and can make a passkey wallet: everyone, or Sotechy's team while it's tried */
+export async function stellarAvailableFor(userId: string | null | undefined) {
+  if (!stellarOn()) return false;
+  const mode = await stellarMode();
+  if (mode === "everyone") return true;
+  if (mode !== "staff" || !userId) return false;
+  const [u] = await db.select({ role: schema.users.role }).from(schema.users).where(eq(schema.users.id, userId));
+  return !!u && STAFF.includes(u.role);
+}
+
+export const usdcText = (n: number) => n.toFixed(2);
+
+// ---------------------------------------------------------------------------
+// Sending: one transaction at a time, so the operator's sequence numbers never clash
+// ---------------------------------------------------------------------------
+
+let line: Promise<unknown> = Promise.resolve();
+function inLine<T>(run: () => Promise<T>): Promise<T> {
+  if (!operator) return Promise.reject(new HttpError(503, "Stellar isn't set up on this server"));
+  if (!writesAllowed) return Promise.reject(new HttpError(503, "Stellar writes are off outside production (CHAIN_WRITES_IN_DEV)"));
+  const next = line.then(run, run);
+  line = next.catch(() => {});
+  return next;
+}
+
+async function operatorAccount() {
+  const a = await horizon.loadAccount(operator!.publicKey());
+  return new Account(a.accountId(), a.sequenceNumber());
+}
+
+const builder = async (fee = "1000") => new TransactionBuilder(await operatorAccount(), { fee, networkPassphrase: STELLAR_PASSPHRASE }).setTimeout(120);
+
+/** A classic transaction (no contract call), signed by the operator: returns its hash */
+const sendClassic = (build: (b: TransactionBuilder) => TransactionBuilder) =>
+  inLine(async () => {
+    const tx = build(await builder()).build();
+    tx.sign(operator!);
+    const res = await horizon.submitTransaction(tx);
+    return res.hash;
+  });
+
+/** A contract call (or deploy), simulated, signed by the operator and sent; returns its hash once it succeeds */
+async function sendSoroban(op: xdr.Operation, maxFeeStroops = 5_000_000) {
+  return inLine(async () => {
+    const raw = (await builder()).addOperation(op).build();
+    const tx = await soroban.prepareTransaction(raw);
+    if (Number(tx.fee) > maxFeeStroops) throw new Error(`Stellar fee ${Number(tx.fee) / 1e7} XLM is over the ${maxFeeStroops / 1e7} XLM cap`);
+    tx.sign(operator!);
+    return submitAndWait(tx);
+  });
+}
+
+async function submitAndWait(tx: Transaction | FeeBumpTransaction) {
+  const sent = await soroban.sendTransaction(tx);
+  if (sent.status === "ERROR") throw new Error(`Stellar refused the transaction: ${sent.errorResult ? sent.errorResult.toXDR("base64") : "error"}`);
+  for (let i = 0; i < 30; i++) {
+    await new Promise((r) => setTimeout(r, 2000));
+    const got = await soroban.getTransaction(sent.hash);
+    if (got.status === rpc.Api.GetTransactionStatus.SUCCESS) return sent.hash;
+    if (got.status === rpc.Api.GetTransactionStatus.FAILED) throw new Error(`Stellar transaction ${sent.hash} failed`);
+  }
+  throw new Error(`Stellar transaction ${sent.hash} wasn't confirmed in time`);
+}
+
+/** A read-only contract call, simulated */
+async function view(contractId: string, method: string, ...args: xdr.ScVal[]) {
+  const source = new Account(operator?.publicKey() ?? treasury!, "0");
+  const tx = new TransactionBuilder(source, { fee: "100", networkPassphrase: STELLAR_PASSPHRASE }).addOperation(new Contract(contractId).call(method, ...args)).setTimeout(30).build();
+  const sim = await soroban.simulateTransaction(tx);
+  if (rpc.Api.isSimulationError(sim)) throw new Error(sim.error);
+  return sim.result ? scValToNative(sim.result.retval) : undefined;
+}
+
+// ---------------------------------------------------------------------------
+// Setup: the operator issues store tokens that need its authorisation and can be clawed back
+// ---------------------------------------------------------------------------
+
+let issuerReady = false;
+async function ensureIssuer() {
+  if (issuerReady) return;
+  const a = await horizon.loadAccount(operator!.publicKey());
+  const f = a.flags;
+  if (!f.auth_required || !f.auth_revocable || !f.auth_clawback_enabled) {
+    await sendClassic((b) => b.addOperation(Operation.setOptions({ setFlags: (AuthRequiredFlag | AuthRevocableFlag | AuthClawbackEnabledFlag) as never })));
+  }
+  issuerReady = true;
+}
+
+/** A store's token as a Stellar asset: its ticker (letters and digits, up to 12), issued by the operator */
+export function storeAsset(ticker: string, tokenId: number) {
+  const code = ticker.replace(/[^A-Za-z0-9]/g, "").slice(0, 12) || `STORE${tokenId}`.slice(0, 12);
+  return new Asset(code, operator!.publicKey());
+}
+
+const sacReady = new Set<string>();
+/** The asset's built-in contract, created the first time a wallet needs it (about 0.1 XLM) */
+async function ensureAssetContract(asset: Asset) {
+  const id = asset.contractId(STELLAR_PASSPHRASE);
+  if (sacReady.has(id)) return id;
+  // Asking it its name fails until it exists
+  const exists = await view(id, "name").then(() => true, () => false);
+  if (!exists) {
+    await ensureIssuer();
+    await sendSoroban(Operation.createStellarAssetContract({ asset }));
+  }
+  sacReady.add(id);
+  return id;
+}
+
+const addr = (s: string) => new Address(s).toScVal();
+const i128 = (n: bigint) => nativeToScVal(n, { type: "i128" });
+
+async function mintTo(asset: Asset, wallet: string, whole: number) {
+  const sac = await ensureAssetContract(asset);
+  if (!(await view(sac, "authorized", addr(wallet)))) await sendSoroban(new Contract(sac).call("set_authorized", addr(wallet), nativeToScVal(true)));
+  return sendSoroban(new Contract(sac).call("mint", addr(wallet), i128(BigInt(whole) * UNITS)));
+}
+
+async function clawFrom(asset: Asset, wallet: string, whole: number) {
+  const sac = await ensureAssetContract(asset);
+  return sendSoroban(new Contract(sac).call("clawback", addr(wallet), i128(BigInt(whole) * UNITS)));
+}
+
+// ---------------------------------------------------------------------------
+// The queue: receipts and store tokens
+// ---------------------------------------------------------------------------
+
+async function markDone(op: Op, tx: string) {
+  await db.update(ops).set({ stellarTx: tx, stellarAt: new Date(), stellarError: null }).where(eq(ops.id, op.id));
+}
+
+async function markFailed(op: Op, err: unknown) {
+  const message = (err instanceof Error ? err.message : String(err)).slice(0, 500);
+  await db.update(ops).set({ stellarError: message, stellarTries: sql`${ops.stellarTries} + 1` }).where(eq(ops.id, op.id));
+  console.error(`Stellar write failed (op ${op.id})`, message);
+}
+
+/** A receipt step, recorded by a transaction whose memo is its fingerprint */
+async function recordReceipt(op: Op) {
+  const fingerprint = String(op.data.fingerprint ?? "").replace(/^0x/, "");
+  if (!/^[0-9a-f]{64}$/i.test(fingerprint)) return "n/a";
+  // A sequence bump to 0 changes nothing: the transaction is there only to carry the memo
+  return sendClassic((b) => b.addOperation(Operation.bumpSequence({ bumpTo: "0" })).addMemo(Memo.hash(fingerprint)));
+}
+
+type Wallet = typeof schema.stellarWallets.$inferSelect;
+async function walletOf(sotechyAddress: unknown): Promise<Wallet | null> {
+  if (!sotechyAddress) return null;
+  const [w] = await db.select().from(schema.stellarWallets).where(eq(schema.stellarWallets.sotechyAddress, String(sotechyAddress)));
+  // Changes from before the wallet's tokens were put on it are already in that first top-up
+  return w?.syncedAt ? w : null;
+}
+
+async function tickerOf(tokenId: number) {
+  if (tokenId === 1) return "SOTECHY";
+  const [m] = await db.select({ ticker: schema.merchants.ticker }).from(schema.merchants).where(eq(schema.merchants.tokenId, tokenId));
+  return m?.ticker ?? `STORE${tokenId}`;
+}
+
+/** A token change, as it affects shoppers with a passkey wallet (others keep theirs in Sotechy's own record) */
+async function applyTokenChange(op: Op) {
+  const tokenId = Number(op.data.tokenId);
+  const amount = Number(op.data.amount);
+  if (!(amount > 0)) return "n/a";
+  const from = op.kind === "burn" || op.kind === "move" ? await walletOf(op.data.from) : null;
+  const to = op.kind === "mint" || op.kind === "move" ? await walletOf(op.data.to) : null;
+  const usable = (w: Wallet | null) => w && w.syncedAt! <= op.createdAt;
+  if (!usable(from) && !usable(to)) return "n/a";
+  const asset = storeAsset(await tickerOf(tokenId), tokenId);
+  let tx = "n/a";
+  if (usable(from)) tx = await clawFrom(asset, from!.contractId, amount);
+  if (usable(to)) tx = await mintTo(asset, to!.contractId, amount);
+  return tx;
+}
+
+async function writeOne(op: Op) {
+  if (op.contract === "receipts" && (op.kind === "receipt" || op.kind === "near_status")) return recordReceipt(op);
+  if (op.contract === "tokens" && (op.kind === "mint" || op.kind === "burn" || op.kind === "move")) return applyTokenChange(op);
+  // A new store's token needs nothing until a wallet holds it; anything else isn't for Stellar
+  return "n/a";
+}
+
+/** One pass, oldest first. A change that failed too often holds the rest until an admin tries it again. */
+export async function writeStellarQueue(limit = 25) {
+  const list = await db.select().from(ops).where(isNull(ops.stellarAt)).orderBy(asc(ops.id)).limit(limit);
+  for (const op of list) {
+    if (op.stellarTries >= MAX_TRIES) return;
+    try {
+      await markDone(op, await writeOne(op));
+    } catch (err) {
+      await markFailed(op, err);
+      return;
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Payments: USDC to the treasury, matched by memo
+// ---------------------------------------------------------------------------
+
+/** Saved on payments.raw while a Stellar payment is open, and after */
+export interface SavedStellar {
+  amount: string; // USDC, 2 decimals
+  memo: string;
+  destination: string;
+  payBy: number;
+  paidTx?: string;
+}
+export const savedStellar = (raw: unknown): SavedStellar | null => (raw as { stellar?: SavedStellar } | null)?.stellar ?? null;
+
+const PAY_WINDOW_S = 60 * 60;
+
+/** Opens (or reuses) the order's Stellar payment: the exact USDC at today's rate (rounded up to the cent) */
+export async function openStellarPayment(order: typeof schema.orders.$inferSelect, payment: typeof schema.payments.$inferSelect) {
+  const saved = savedStellar(payment.raw);
+  const now = Math.floor(Date.now() / 1000);
+  if (saved && saved.payBy > now + 10 * 60) return { saved, payUrl: payUrl(payment.id, saved.payBy) };
+  const { rate } = await getUsdRate();
+  const usd = Math.ceil((payment.amount / rate) * 100) / 100;
+  const next: SavedStellar = { amount: usdcText(usd), memo: order.orderNumber.slice(0, 28), destination: treasury!, payBy: now + PAY_WINDOW_S };
+  await db
+    .update(schema.payments)
+    .set({ provider: "stellar", raw: { ...(payment.raw as object | null), stellar: next } })
+    .where(eq(schema.payments.id, payment.id));
+  return { saved: next, payUrl: payUrl(payment.id, next.payBy) };
+}
+
+/** A Stellar payment link (SEP-7) for wallets that pay USDC directly */
+export function sep7(saved: SavedStellar, store: string) {
+  const q = new URLSearchParams({
+    destination: saved.destination,
+    amount: saved.amount,
+    asset_code: USDC.getCode(),
+    asset_issuer: USDC.getIssuer()!,
+    memo: saved.memo,
+    memo_type: "MEMO_TEXT",
+    msg: `Sotechy order ${saved.memo} at ${store}`.slice(0, 300),
+  });
+  if (!mainnet) q.set("network_passphrase", STELLAR_PASSPHRASE);
+  return `web+stellar:pay?${q.toString()}`;
+}
+
+// The pay and wallet pages have no Sotechy session: the app gives them a link token, valid for a while
+const mac = (kind: string, id: string, exp: number) => createHmac("sha256", env.JWT_SECRET).update(`stellar:${kind}:${id}:${exp}`).digest("base64url");
+const linkToken = (kind: string, id: string, exp: number) => `${id}.${exp}.${mac(kind, id, exp)}`;
+function readToken(kind: string, token: string, expired: string) {
+  const [id, expText, given] = token.split(".");
+  const exp = Number(expText);
+  const good = id && given && Number.isFinite(exp) && exp > Date.now() / 1000;
+  const want = good ? Buffer.from(mac(kind, id, exp)) : Buffer.alloc(0);
+  if (!good || want.length !== Buffer.from(given).length || !timingSafeEqual(want, Buffer.from(given))) throw new HttpError(403, expired);
+  return id;
+}
+const payUrl = (paymentId: string, exp: number) => `${env.STELLAR_PAY_PAGE}?t=${linkToken("pay", paymentId, exp)}`;
+
+/** The payment a pay-page link token is for, or a 403 */
+export async function paymentForStellarToken(token: string) {
+  const paymentId = readToken("pay", token, "This payment link has expired. Go back to the app and choose Stellar again.");
+  const [row] = await db.select({ payment: schema.payments, order: schema.orders }).from(schema.payments).innerJoin(schema.orders, eq(schema.orders.id, schema.payments.orderId)).where(eq(schema.payments.id, paymentId));
+  if (!row || !savedStellar(row.payment.raw)) throw new HttpError(404, "Payment not found");
+  return row;
+}
+
+type Confirm = (paymentId: string, opts: { amountPaid: number; providerReference?: string; txHash?: string; provider?: string; raw?: unknown; verifiedBy: string | null; note?: string }) => Promise<unknown>;
+
+/** Reads new USDC payments to the treasury (from where the last pass stopped) and settles the orders they're for */
+export async function watchPayments(confirm: Confirm) {
+  const state = await getSetting<{ cursor?: string }>("stellarCursor");
+  let cursor = state?.cursor ?? "now";
+  const page = await horizon.payments().forAccount(treasury!).cursor(cursor).order("asc").limit(50).join("transactions").call();
+  for (const p of page.records as unknown as Record<string, any>[]) {
+    cursor = p.paging_token;
+    const usdc = p.asset_code === USDC.getCode() && p.asset_issuer === USDC.getIssuer();
+    const toTreasury = p.to === treasury || p.account === treasury;
+    if (!usdc || !toTreasury || !["payment", "path_payment_strict_receive", "path_payment_strict_send"].includes(p.type) || !p.transaction_successful) continue;
+    // The SDK keeps the joined transaction as `transaction_attr` (`transaction` is a link to it)
+    const txn = p.transaction_attr ?? (typeof p.transaction === "object" ? p.transaction : null);
+    const memo = txn?.memo_type === "text" ? String(txn.memo) : null;
+    if (!memo) continue;
+    const [payment] = await db
+      .select()
+      .from(schema.payments)
+      .where(and(eq(schema.payments.status, "pending"), sql`${schema.payments.raw}->'stellar'->>'memo' = ${memo}`));
+    if (!payment) continue;
+    const saved = savedStellar(payment.raw)!;
+    const received = Number(p.amount);
+    if (received + 0.005 < Number(saved.amount)) {
+      await db
+        .update(schema.payments)
+        .set({ verificationNote: `Underpaid on Stellar (${p.transaction_hash}): received ${received} USDC of ${saved.amount}` })
+        .where(eq(schema.payments.id, payment.id));
+      continue;
+    }
+    await confirm(payment.id, {
+      amountPaid: payment.amount,
+      providerReference: p.transaction_hash,
+      txHash: p.transaction_hash,
+      provider: "stellar",
+      raw: { ...(payment.raw as object), stellar: { ...saved, paidTx: p.transaction_hash } },
+      verifiedBy: null,
+      note: `Stellar · ${received} USDC${p.type === "payment" ? "" : ` (paid in ${p.source_asset_type === "native" ? "XLM" : (p.source_asset_code ?? "another asset")})`}`,
+    });
+  }
+  // Saved as the newest record seen (or "now" on the very first pass, so old history isn't read)
+  if (cursor === "now") {
+    const latest = await horizon.payments().forAccount(treasury!).order("desc").limit(1).call();
+    cursor = (latest.records[0] as unknown as { paging_token?: string })?.paging_token ?? "now";
+  }
+  await db
+    .insert(schema.appSettings)
+    .values({ key: "stellarCursor", value: { cursor } })
+    .onConflictDoUpdate({ target: schema.appSettings.key, set: { value: { cursor } } });
+}
+
+// ---------------------------------------------------------------------------
+// Passkey wallets
+// ---------------------------------------------------------------------------
+
+export const walletLink = (userId: string) => `${env.STELLAR_WALLET_PAGE}?t=${linkToken("wallet", userId, Math.floor(Date.now() / 1000) + 30 * 60)}`;
+export const userForWalletToken = (token: string) => readToken("wallet", token, "This link has expired. Open it again from the Sotechy app.");
+
+export async function walletFor(userId: string) {
+  const [w] = await db.select().from(schema.stellarWallets).where(eq(schema.stellarWallets.userId, userId));
+  return w ?? null;
+}
+
+/**
+ * Puts a shopper's new passkey wallet on Stellar, with Sotechy paying. The page sends what smart-account-kit built
+ * (`createWallet` with autoSubmit off): a contract creation and its authorisation. Only a wallet of the expected code
+ * is accepted, and only up to a fee cap.
+ */
+export async function deployWallet(userId: string, sotechyAddress: string, input: { func: string; auth: string[]; contractId: string; credentialId: string }) {
+  if (await walletFor(userId)) throw badRequest("You already have a Stellar wallet");
+  const func = xdr.HostFunction.fromXDR(input.func, "base64") as xdr.HostFunction;
+  if (func.type !== "hostFunctionTypeCreateContractV2") throw badRequest("That isn't a wallet");
+  const exec = func.createContractV2.executable;
+  if (exec.type !== "contractExecutableWasm" || Buffer.from(exec.wasmHash.toBytes()).toString("hex") !== WALLET_WASM_HASH) throw badRequest("That wallet's code isn't one Sotechy supports");
+  const auth = input.auth.map((a) => xdr.SorobanAuthorizationEntry.fromXDR(a, "base64"));
+  const hash = await sendSoroban(Operation.invokeHostFunction({ func, auth }), MAX_WALLET_FEE_STROOPS);
+  await db.insert(schema.stellarWallets).values({ userId, sotechyAddress, contractId: input.contractId, credentialId: input.credentialId, deployTx: hash });
+  return hash;
+}
+
+/**
+ * Puts the store tokens a shopper already has on their new wallet. From this moment on, the queue moves their
+ * tokens on Stellar as they change (changes from before are in this top-up).
+ */
+export async function syncWallet(userId: string, balances: { tokenId: number; ticker: string; amount: number }[]) {
+  const [w] = await db.update(schema.stellarWallets).set({ syncedAt: new Date() }).where(and(eq(schema.stellarWallets.userId, userId), isNull(schema.stellarWallets.syncedAt))).returning();
+  if (!w) return;
+  for (const b of balances) {
+    if (b.amount <= 0) continue;
+    try {
+      await mintTo(storeAsset(b.ticker, b.tokenId), w.contractId, b.amount);
+    } catch (err) {
+      console.error(`Stellar: putting ${b.amount} ${b.ticker} on ${w.contractId} failed`, err instanceof Error ? err.message : err);
+    }
+  }
+}
+
+/** A wallet's store tokens as Stellar has them */
+export async function walletBalances(contractId: string, tokens: { tokenId: number; ticker: string }[]) {
+  const out: { tokenId: number; ticker: string; amount: number; contract: string }[] = [];
+  for (const t of tokens) {
+    const sac = storeAsset(t.ticker, t.tokenId).contractId(STELLAR_PASSPHRASE);
+    const units = await view(sac, "balance", addr(contractId)).catch(() => 0n);
+    out.push({ ...t, amount: Number(BigInt(units ?? 0) / UNITS), contract: sac });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// The worker
+// ---------------------------------------------------------------------------
+
+let busy = false;
+export function startStellarWorker(confirm: Confirm) {
+  if (!stellarOn()) {
+    console.log("Stellar is off");
+    return;
+  }
+  console.log(`Stellar ${env.STELLAR_NETWORK}: operator ${operator!.publicKey()}, treasury ${treasury}`);
+  setInterval(async () => {
+    if (busy) return;
+    busy = true;
+    try {
+      await watchPayments(confirm).catch((err) => console.error("Stellar payments watch failed", err instanceof Error ? err.message : err));
+      if (writesAllowed) await writeStellarQueue();
+    } catch (err) {
+      console.error("Stellar round failed", err);
+    } finally {
+      busy = false;
+    }
+  }, 8_000);
+}
+
+/** For Admin → Settings: whether it's set up, who sees it, and the operator's XLM (it pays every fee) */
+export async function stellarStatus() {
+  const mode = await stellarMode();
+  if (!operator) return { setUp: false, network: env.STELLAR_NETWORK, operator: null, treasury, xlm: null, wallets: 0, mode, explorer: STELLAR_EXPLORER };
+  const xlm = await horizon
+    .loadAccount(operator.publicKey())
+    .then((a) => Number(a.balances.find((b) => b.asset_type === "native")?.balance ?? 0))
+    .catch(() => null);
+  const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.stellarWallets);
+  return { setUp: stellarOn(), network: env.STELLAR_NETWORK, operator: operator.publicKey(), treasury, xlm, wallets: n, mode, explorer: STELLAR_EXPLORER };
+}

@@ -44,6 +44,7 @@ interface SettingsResponse {
   intents?: { setUp: boolean; recipient: string | null; keySet: boolean };
   near?: { on: boolean; network: string; explorer: string; contract: string | null; waiting: number; stuck: number; done: number; last: string | null };
   xlayer?: { setUp: boolean; escrow: string | null; operator: string | null; gas: number | null; mode: "off" | "staff" | "everyone"; checker?: string };
+  stellar?: { setUp: boolean; network: string; operator: string | null; treasury: string | null; xlm: number | null; wallets: number; mode: "off" | "staff" | "everyone"; explorer: string };
 }
 
 const XLAYER_EXPLORER = "https://www.oklink.com/xlayer/address/";
@@ -216,6 +217,47 @@ export default async function SettingsPage() {
                 </a>
               </p>
             )}
+          </Card>
+        )}
+
+        {data.stellar && (
+          <Card
+            title="Stellar"
+            className="xl:col-span-2"
+            description="Pay with USDC on Stellar, or with XLM or any Stellar asset converted to the exact USDC in the same payment. Every order's receipt is recorded on Stellar, and shoppers can make their own passkey wallet (Sotechy pays the fee) that holds their store tokens."
+          >
+            <ActionForm action={saveSetting} className="flex flex-wrap items-end gap-3">
+              <input type="hidden" name="key" value="stellar" />
+              <Field label="Show it to">
+                <select name="mode" defaultValue={data.stellar.mode} className={inputClass}>
+                  <option value="off">Nobody (off)</option>
+                  <option value="staff">Sotechy staff only, to try it</option>
+                  <option value="everyone">Everyone</option>
+                </select>
+              </Field>
+            </ActionForm>
+            <ul className="mt-3 flex flex-col gap-1 text-sm">
+              <Check ok={data.stellar.setUp}>
+                Set up on {data.stellar.network} (<code>STELLAR_OPERATOR_SECRET</code>, <code>STELLAR_TREASURY</code>)
+              </Check>
+              {data.stellar.treasury && (
+                <Check ok>
+                  USDC goes to the treasury ·{" "}
+                  <a className="font-mono underline" href={`${data.stellar.explorer}/account/${data.stellar.treasury}`} target="_blank" rel="noreferrer">
+                    {data.stellar.treasury}
+                  </a>
+                </Check>
+              )}
+              {data.stellar.operator && (
+                <Check ok={(data.stellar.xlm ?? 0) >= 3}>
+                  Operator XLM: {data.stellar.xlm === null ? "unknown" : data.stellar.xlm.toFixed(2)} ({data.stellar.xlm !== null && data.stellar.xlm < 3 ? "top it up: it pays every fee and new wallet" : "receipts cost about 0.00001 XLM, a new wallet a little more"}) ·{" "}
+                  <a className="font-mono underline" href={`${data.stellar.explorer}/account/${data.stellar.operator}`} target="_blank" rel="noreferrer">
+                    {data.stellar.operator}
+                  </a>
+                </Check>
+              )}
+              <Check ok>{data.stellar.wallets} passkey wallet{data.stellar.wallets === 1 ? "" : "s"}</Check>
+            </ul>
           </Card>
         )}
 

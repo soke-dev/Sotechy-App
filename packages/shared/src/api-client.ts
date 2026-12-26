@@ -2,6 +2,7 @@ import type { Bank, PayoutAccount, PayoutPlan, PayoutRow } from "./payouts";
 import type { IdCheckState } from "./id-checks";
 import type {
   Address,
+  StellarWalletView,
   IntentQuote,
   IntentsAsset,
   IntentSwapStatus,
@@ -277,6 +278,10 @@ export function createApiClient({ baseUrl, getToken, fetch: fetchImpl = fetch, t
     intentsStatus: (orderId: string) => get<{ swap: IntentSwapStatus | null; orderStatus: string; intent: IntentQuote | null }>(`/payments/intents/status?orderId=${orderId}`),
     /** USDT on X Layer: opens the order's escrow terms and returns the pay page, where the buyer signs (Sotechy pays the gas) */
     startXlayerPayment: (orderId: string) => send<{ payUrl: string; amountUsdt: string; payBy: number; checker: string }>("POST", "/payments/xlayer/initialize", { orderId }),
+    // Stellar: pay with USDC or any Stellar asset; the shopper's own passkey wallet for their store tokens
+    startStellarPayment: (orderId: string) => send<{ payUrl: string; amountUsdc: string; payBy: number }>("POST", "/stellar/pay/initialize", { orderId }),
+    stellarWallet: () => send<StellarWalletView>("GET", "/stellar/wallet"),
+    stellarWalletLink: () => send<{ url: string }>("POST", "/stellar/wallet/link", {}),
     wishlist: () => get<CatalogProduct[]>("/me/wishlist"),
     toggleWishlist: (productId: string) => send<{ saved: boolean }>("POST", `/me/wishlist/${productId}`),
     /** When anything of the customer's last changed; live screens reload when it moves */

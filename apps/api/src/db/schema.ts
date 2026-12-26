@@ -1279,10 +1279,31 @@ export const chainOps = pgTable(
     xlayerAt: timestamp({ withTimezone: true }),
     xlayerError: text(),
     xlayerTries: integer().notNull().default(0),
+    /** Stellar: receipts recorded as Sotechy transactions, store tokens on the shopper's passkey wallet (services/stellar.ts) */
+    stellarTx: text(),
+    stellarAt: timestamp({ withTimezone: true }),
+    stellarError: text(),
+    stellarTries: integer().notNull().default(0),
     createdAt: createdAt(),
   },
-  (t) => [unique().on(t.contract, t.kind, t.sourceId), index().on(t.monadAt), index().on(t.baseAt), index().on(t.nearAt), index().on(t.xlayerAt)],
+  (t) => [unique().on(t.contract, t.kind, t.sourceId), index().on(t.monadAt), index().on(t.baseAt), index().on(t.nearAt), index().on(t.xlayerAt), index().on(t.stellarAt)],
 );
+
+/** A shopper's passkey wallet on Stellar (a smart account they control with Face ID or a fingerprint) */
+export const stellarWallets = pgTable("stellar_wallets", {
+  userId: uuid()
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  /** The shopper's Sotechy wallet id (0x…), as the token queue names them */
+  sotechyAddress: text().notNull().unique(),
+  /** The smart account's Stellar address (C…) */
+  contractId: text().notNull().unique(),
+  credentialId: text().notNull(),
+  deployTx: text(),
+  /** When the store tokens they already had were put on the wallet */
+  syncedAt: timestamp({ withTimezone: true }),
+  createdAt: createdAt(),
+});
 
 /** A store's payout accounts (up to 3). Payouts always go to the default one, which is also copied onto the store. */
 export const payoutAccounts = pgTable(

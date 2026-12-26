@@ -25,6 +25,7 @@ import { meRoutes } from "./routes/me";
 import { offerRoutes } from "./routes/offers";
 import { orderRoutes } from "./routes/orders";
 import { paymentRoutes } from "./routes/payments";
+import { stellarRoutes } from "./routes/stellar";
 import { storeRoutes } from "./routes/store";
 import { webhookRoutes } from "./routes/webhooks";
 
@@ -59,6 +60,7 @@ export const app = new Hono()
   .route("/merchant", merchantRoutes)
   .route("/merchant", merchantMarketRoutes)
   .route("/payments", paymentRoutes)
+  .route("/stellar", stellarRoutes)
   .route("/media", mediaRoutes)
   .route("/geo", geoRoutes)
   .route("/webhooks", webhookRoutes)

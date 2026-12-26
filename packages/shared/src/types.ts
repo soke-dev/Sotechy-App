@@ -521,6 +521,8 @@ export interface StoreConfig {
   intents?: boolean;
   /** USDT on X Layer, held by an escrow whose TapeOut circuits release it when the order arrives (or refund it) */
   xlayer?: boolean;
+  /** Paying on Stellar (USDC, or any Stellar asset converted on the way), and the shopper's passkey wallet */
+  stellar?: boolean;
   branches: Branch[];
   paymentMethods: PaymentMethodConfig[];
   cryptoAssets: CryptoAsset[];
@@ -1094,3 +1096,15 @@ export interface IntentQuote {
 
 /** 1Click's swap states, from waiting for the deposit to done or refunded */
 export type IntentSwapStatus = "PENDING_DEPOSIT" | "KNOWN_DEPOSIT_TX" | "PROCESSING" | "SUCCESS" | "INCOMPLETE_DEPOSIT" | "REFUNDED" | "FAILED";
+
+/** A shopper's passkey wallet on Stellar, with their store tokens as Stellar has them */
+export interface StellarWalletView {
+  available: boolean;
+  wallet: {
+    address: string;
+    explorer: string;
+    createdTx: string | null;
+    ready: boolean;
+    tokens: { tokenId: number; ticker: string; amount: number; contract: string }[];
+  } | null;
+}

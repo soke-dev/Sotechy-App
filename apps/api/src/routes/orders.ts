@@ -12,6 +12,7 @@ import { bankTransferAvailable, stablecoinAvailable } from "../services/bank-pay
 import { cancelOrder, placeOrder, setOrderTokens, updateOrderStatus } from "../services/orders";
 import { finalDueNow, holdFinal } from "../services/payouts";
 import { xlayerAvailableFor, xlayerIssue, xlayerReceived } from "../services/xlayer";
+import { stellarAvailableFor } from "../services/stellar";
 import { sendEmailLater } from "../lib/email";
 import { orderNotReceivedEmail } from "../emails/templates";
 import { sendPushLater } from "../services/push";
@@ -129,7 +130,7 @@ export const orderRoutes = new Hono<AppEnv>()
     if (input.fulfilmentType === "pickup" && !features.pickup) throw badRequest("Store pickup isn't available right now. Choose delivery.");
     if (input.promoCode && !features.promoCodes) throw badRequest("Promo codes can't be used right now");
     // Don't take an order nobody can pay for.
-    if (input.paymentMethod === "online" && !((await stablecoinAvailable()) || (await bankTransferAvailable()) || (await xlayerAvailableFor(c.get("user").id)))) {
+    if (input.paymentMethod === "online" && !((await stablecoinAvailable()) || (await bankTransferAvailable()) || (await xlayerAvailableFor(c.get("user").id)) || (await stellarAvailableFor(c.get("user").id)))) {
       throw new HttpError(503, "Online payments aren't set up yet. Please contact us to order.");
     }
     const order = await placeOrder(c.get("user").id, input);

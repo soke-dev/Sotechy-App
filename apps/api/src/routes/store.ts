@@ -11,6 +11,7 @@ import { getUsdRate } from "../services/moneymoves";
 import { bankTransferAvailable, stablecoinAvailable } from "../services/bank-pay";
 import { intentsAvailable } from "../services/intents";
 import { xlayerAvailableFor } from "../services/xlayer";
+import { stellarAvailableFor } from "../services/stellar";
 import { tokenUserId } from "../lib/auth";
 import { findPromotion } from "../services/promotions";
 import { liveAreas } from "../services/store-delivery";
@@ -199,6 +200,8 @@ export const storeRoutes = new Hono()
       intents: await intentsAvailable(),
       // USDT on X Layer, held by an escrow whose TapeOut circuits decide when it moves (everyone, or Sotechy's team while it's tried)
       xlayer: await xlayerAvailableFor(await tokenUserId(c.req.header("Authorization"))),
+      // USDC or any Stellar asset on Stellar, and the shopper's passkey wallet (everyone, or Sotechy's team while it's tried)
+      stellar: await stellarAvailableFor(await tokenUserId(c.req.header("Authorization"))),
     });
   })
   .post("/promo/check", zValidator("json", z.object({ code: z.string().trim().min(1).max(40), subtotal: z.number().nonnegative(), store: z.string().max(80).optional() })), async (c) => {

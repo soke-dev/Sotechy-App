@@ -112,6 +112,29 @@ const schema = z.object({
   XLAYER_RPC_URL: trimmed(z.string().url().optional()),
   /** The page where buyers sign their USDT payment (on the website) */
   XLAYER_PAY_PAGE: z.string().url().default("https://sotechy.shop/pay/usdt"),
+  /** Stellar: USDC payments (to the treasury), receipts and store tokens. Off until the operator secret is set. */
+  STELLAR_NETWORK: z.enum(["mainnet", "testnet"]).default("mainnet"),
+  /** The operator's secret seed (S…): issues store tokens, records receipts, pays for passkey wallets. Never the treasury's. */
+  STELLAR_OPERATOR_SECRET: trimmed(
+    z
+      .string()
+      .regex(/^S[A-Z2-7]{55}$/, "STELLAR_OPERATOR_SECRET must be a Stellar secret seed (S…)")
+      .optional(),
+  ),
+  /** Where shoppers' USDC goes (G…); its key is kept off this server */
+  STELLAR_TREASURY: trimmed(
+    z
+      .string()
+      .regex(/^G[A-Z2-7]{55}$/, "STELLAR_TREASURY must be a Stellar account (G…)")
+      .optional(),
+  ),
+  STELLAR_RPC_URL: trimmed(z.string().url().optional()),
+  /** Testnet only: an issuer whose "USDC" stands in for Circle's, for end-to-end tests */
+  STELLAR_TEST_USDC_ISSUER: trimmed(z.string().regex(/^G[A-Z2-7]{55}$/).optional()),
+  STELLAR_HORIZON_URL: trimmed(z.string().url().optional()),
+  /** The pages where shoppers pay with Stellar and make their passkey wallet (on the website) */
+  STELLAR_PAY_PAGE: z.string().url().default("https://sotechy.shop/pay/stellar"),
+  STELLAR_WALLET_PAGE: z.string().url().default("https://sotechy.shop/wallet/stellar"),
   /** The merchant dashboard, where Didit sends people back after their check */
   MERCHANT_APP_URL: z.string().default("https://merchant.sotechy.shop"),
 });
