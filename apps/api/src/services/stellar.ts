@@ -577,6 +577,43 @@ export async function receiptNftOf(order: string) {
   return { id: Number(id), owner: r.owner, status: r.status, fingerprint: Buffer.from(r.fingerprint).toString("hex") };
 }
 
+/**
+ * A shopper whose tokens are on their Stellar passkey wallet: that's their main wallet, so the app links to Stellar
+ * for it, its tokens, their activity and their receipts. Null for everyone else.
+ */
+export async function stellarHome(userId: string) {
+  if (!operator) return null;
+  const [w] = await db.select().from(schema.stellarWallets).where(eq(schema.stellarWallets.userId, userId));
+  if (!w?.syncedAt) return null;
+  const issuer = operator.publicKey();
+  const txUrl = (tx: string | null | undefined) => (tx && /^[0-9a-f]{64}$/.test(tx) ? `${STELLAR_EXPLORER}/tx/${tx}` : null);
+  return {
+    address: w.contractId,
+    addressUrl: `${STELLAR_EXPLORER}/contract/${w.contractId}`,
+    tokenUrl: (ticker: string, tokenId: number) => `${STELLAR_EXPLORER}/asset/${storeAsset(ticker, tokenId).getCode()}-${issuer}`,
+    txUrl,
+    /** The Stellar transactions for some token ledger entries, by entry id */
+    async tokenTxs(entryIds: string[]) {
+      if (!entryIds.length) return new Map<string, string>();
+      const rows = await db
+        .select({ sourceId: ops.sourceId, tx: ops.stellarTx })
+        .from(ops)
+        .where(and(eq(ops.contract, "tokens"), sql`${ops.sourceId} in (${sql.join(entryIds.map((id) => sql`${id}`), sql`, `)})`));
+      return new Map(rows.flatMap((r) => (txUrl(r.tx) ? [[r.sourceId, txUrl(r.tx)!] as const] : [])));
+    },
+    /** A delivered order's receipt on Stellar: the delivered step, and the NFT's mint when it has one */
+    async receipt(receiptId: number, orderId: string) {
+      const steps = await db
+        .select({ sourceId: ops.sourceId, tx: ops.stellarTx })
+        .from(ops)
+        .where(and(eq(ops.contract, "receipts"), sql`${ops.sourceId} in (${String(receiptId)}, ${`${orderId}:paid`})`));
+      const delivered = txUrl(steps.find((s) => s.sourceId === String(receiptId))?.tx);
+      const minted = txUrl(steps.find((s) => s.sourceId === `${orderId}:paid`)?.tx);
+      return { txUrl: delivered, nftUrl: RECEIPTS_CONTRACT ? (minted ?? delivered) : null };
+    },
+  };
+}
+
 /** SEP-50 metadata for a receipt NFT (its token_uri) */
 export async function receiptNftMetadata(tokenId: number) {
   if (!RECEIPTS_CONTRACT) return null;

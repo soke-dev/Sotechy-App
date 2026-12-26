@@ -15,7 +15,7 @@ import { useAuth } from "@/lib/auth";
 import { Button, Divider, Txt, ui, type IconName } from "@/components/ui";
 import { UserAvatar } from "@/components/user-avatar";
 import { ActivityRows } from "@/components/wallet-activity";
-import { formatTokens, shortAddress, tokenNaira } from "@/lib/marketplace";
+import { formatTokens, tokenNaira } from "@/lib/marketplace";
 import { colors, fonts, gutter, radius, space } from "@/lib/theme";
 import { useAsync } from "@/lib/use-async";
 import { refreshHeldTokens } from "@/lib/held-tokens";
@@ -64,8 +64,8 @@ export default function WalletScreen() {
   const [recipient, setRecipient] = useState<{ state: "idle" | "looking" | "found" | "missing"; who?: Awaited<ReturnType<typeof api.walletRecipient>>; message?: string }>({ state: "idle" });
   useEffect(() => {
     const name = to.trim().replace(/^@/, "");
-    // An @username, or a Sotechy wallet address (0x and 40 characters)
-    if (!/^[a-z0-9._]{3,}$/i.test(name) && !/^0x[0-9a-f]{40}$/i.test(name)) {
+    // Tokens go to people by their @username
+    if (!/^[a-z0-9._]{3,}$/i.test(name)) {
       setRecipient({ state: "idle" });
       return;
     }
@@ -95,11 +95,6 @@ export default function WalletScreen() {
   const value = Number(amount.replace(/\D/g, "")) || 0;
   const recipientOk = recipient.state === "found" && !recipient.who?.isYou;
   const chosen = held.find((b) => b.ticker === ticker);
-  const copy = async () => {
-    if (!wallet.address) return;
-    await Clipboard.setStringAsync(wallet.address);
-    toast("Wallet address copied");
-  };
   const copyUsername = async () => {
     if (!user?.username) return;
     await Clipboard.setStringAsync(`@${user.username}`);
@@ -154,11 +149,12 @@ export default function WalletScreen() {
             <Txt variant="label" color={colors.muted}>tokens</Txt>
           </View>
           <Txt variant="label" color={colors.ink2}>≈ {formatNaira(Math.round(total))} to spend</Txt>
-          <Pressable onPress={copy} hitSlop={6} style={{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start" }}>
-            {user?.username ? <Txt variant="caption" color={colors.ink2}>@{user.username}</Txt> : null}
-            {wallet.address && <Txt variant="caption">{shortAddress(wallet.address)}</Txt>}
-            {wallet.address && <Ionicons name="copy-outline" size={13} color={colors.muted} />}
-          </Pressable>
+          {user?.username ? (
+            <Pressable onPress={copyUsername} hitSlop={6} style={{ flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start" }}>
+              <Txt variant="caption" color={colors.ink2}>@{user.username}</Txt>
+              <Ionicons name="copy-outline" size={13} color={colors.muted} />
+            </Pressable>
+          ) : null}
           {pending > 0 && (
             <Txt variant="caption" style={{ marginTop: 6 }}>
               <Ionicons name="time-outline" size={12} color={colors.muted} /> {formatTokens(pending)} more tokens arrive when your orders are delivered
@@ -259,7 +255,7 @@ export default function WalletScreen() {
             value={to}
             onChangeText={setTo}
             autoCapitalize="none"
-            placeholder="Username or Sotechy wallet address"
+            placeholder="@username"
             placeholderTextColor={colors.faint}
             style={{ height: 50, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, paddingHorizontal: space.lg, fontFamily: fonts.medium, fontSize: 15, color: colors.ink }}
           />
@@ -494,11 +490,7 @@ export default function WalletScreen() {
           ) : (
             <Text style={{ fontFamily: fonts.displayHeavy, fontSize: 30, color: colors.ink }}>Your wallet</Text>
           )}
-          <Txt variant="small" style={{ textAlign: "center" }}>Other Sotechy users send you tokens with your username. This is your wallet&apos;s address on the blockchain, where your tokens are recorded.</Txt>
-          <Pressable onPress={copy} style={{ flexDirection: "row", alignItems: "center", gap: space.sm, padding: space.md, borderRadius: radius.lg, backgroundColor: colors.surfaceAlt }}>
-            <Txt variant="caption" color={colors.ink2} style={{ fontFamily: fonts.medium }}>{wallet.address ?? ""}</Txt>
-            <Ionicons name="copy-outline" size={16} color={colors.ink2} />
-          </Pressable>
+          <Txt variant="small" style={{ textAlign: "center" }}>Other Sotechy users send you tokens with your username. Share it and they&apos;ll find you.</Txt>
         </View>
       </Sheet>
     </View>

@@ -11,6 +11,7 @@ import { noRecipient, receiptFor, recipientFor, reviewBonus, sendTokens, walletF
 import { chatById, chatFor, chatsFor, postChatMessage, startNewChat, tellAdmins } from "../services/support-chat";
 import { customerPulse } from "../services/pulse";
 import { chainView } from "../services/chain-primary";
+import { stellarHome } from "../services/stellar";
 import { catalogQuery } from "./store";
 import { compressImage } from "../lib/images";
 import { referrerFor } from "../lib/identity";
@@ -57,6 +58,21 @@ export const meRoutes = new Hono<AppEnv>()
   .get("/wallet", async (c) => {
     const wallet = await walletFor(c.get("user").id);
     const { links } = await chainView();
+    // With a Stellar passkey wallet, that's their wallet: every link goes to Stellar. Older activity, from before the
+    // wallet, keeps its link to where it was recorded then.
+    const stellar = await stellarHome(c.get("user").id);
+    if (stellar) {
+      const txs = await stellar.tokenTxs(wallet.activity.map((a) => a.id));
+      return c.json({
+        ...wallet,
+        address: stellar.address,
+        addressUrl: stellar.addressUrl,
+        contractUrl: null,
+        network: "stellar",
+        balances: wallet.balances.map((b) => ({ ...b, tokenUrl: stellar.tokenUrl(b.ticker, b.tokenId) })),
+        activity: wallet.activity.map((a) => ({ ...a, txUrl: txs.get(a.id) ?? (a.tx ? links.tx(a.tx) : null) })),
+      });
+    }
     return c.json({
       ...wallet,
       addressUrl: links.address(wallet.address),
@@ -90,6 +106,11 @@ export const meRoutes = new Hono<AppEnv>()
     const r = await receiptFor(c.get("user").id, c.req.param("id"));
     if (!r) throw notFound("No receipt yet: it's issued when the order is delivered");
     const { links } = await chainView();
+    const stellar = await stellarHome(c.get("user").id);
+    if (stellar) {
+      const onStellar = await stellar.receipt(r.id, c.req.param("id"));
+      if (onStellar.txUrl || onStellar.nftUrl) return c.json({ ...r, ...onStellar });
+    }
     return c.json({
       ...r,
       txUrl: r.tx ? links.tx(r.tx) : null,
