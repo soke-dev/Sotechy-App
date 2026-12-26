@@ -6,10 +6,11 @@
 set -euo pipefail
 export PATH=$HOME/.local/bin:$PATH
 PASS="Public Global Stellar Network ; September 2015"
-stellar network ls 2>/dev/null | grep -q '^mainnet$' || stellar network add mainnet --rpc-url https://mainnet.sorobanrpc.com --network-passphrase "$PASS"
+# The CLI's built-in "mainnet" has no RPC set, so pass it each time
+NET=(--rpc-url https://mainnet.sorobanrpc.com --network-passphrase "$PASS")
 USDC=USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN
 echo "Operator: $(stellar keys address sotechy-operator)"
 echo "Treasury: $(stellar keys address sotechy-treasury)"
 # The treasury opts in to holding Circle's USDC (a trustline; locks 0.5 XLM)
-stellar tx new change-trust --source sotechy-treasury --line "$USDC" --network mainnet
+stellar tx new change-trust --source sotechy-treasury --line "$USDC" "${NET[@]}"
 echo "Done. Set on Railway (api): STELLAR_NETWORK=mainnet, STELLAR_TREASURY=<treasury>, STELLAR_OPERATOR_SECRET=<operator secret, via stdin>"

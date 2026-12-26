@@ -9,7 +9,9 @@ import { StellarWalletsKit } from "@creit.tech/stellar-wallets-kit/sdk";
 import { defaultModules } from "@creit.tech/stellar-wallets-kit/modules/utils";
 import QRCode from "qrcode";
 
-const API = new URLSearchParams(location.search).get("api") || "https://api.sotechy.shop";
+// The ?api= override is for local testing only, so a link cannot point this page at another server
+const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const API = (LOCAL && new URLSearchParams(location.search).get("api")) || "https://api.sotechy.shop";
 const token = new URLSearchParams(location.search).get("t") || "";
 const $ = (id: string) => document.getElementById(id)!;
 const show = (id: string, on = true) => ($(id).hidden = !on);
