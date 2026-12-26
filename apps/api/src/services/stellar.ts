@@ -56,6 +56,9 @@ export const USDC = mainnet
 export const WALLET_WASM_HASH = "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1";
 /** The contract that checks passkey (WebAuthn) signatures for those wallets, on mainnet (stellar-accounts 0.8) */
 export const WEBAUTHN_VERIFIER = "CB7HENHJ7NF34I5FFXQK7D5I3WWQRGB5O5XO77D3NXMT7LM7LOKRQ5YR";
+/** Soulbound receipt NFTs on shoppers' passkey wallets (stellar/contracts/receipts) */
+export const RECEIPTS_CONTRACT = env.STELLAR_RECEIPTS_CONTRACT ?? null;
+const RECEIPT_IMAGE = "https://sotechy.shop/brand/sotechy-icon-512.png";
 /** The most Sotechy pays to put one passkey wallet on Stellar */
 const MAX_WALLET_FEE_STROOPS = 15_000_000; // 1.5 XLM
 /** Whole store tokens to the asset's units (7 decimals) */
@@ -215,10 +218,62 @@ async function markFailed(op: Op, err: unknown) {
   console.error(`Stellar write failed (op ${op.id})`, message);
 }
 
-/** A receipt step, recorded by a transaction whose memo is its fingerprint */
+/** The receipt NFT's status codes (the contract's PAID, SHIPPED, DELIVERED, REFUNDED) */
+const STEP: Record<string, number> = { paid: 0, shipped: 1, delivered: 2, refunded: 3 };
+const STEP_NAME = ["Paid", "On its way", "Delivered", "Refunded"];
+const str = (s: string) => nativeToScVal(s, { type: "string" });
+const u32 = (n: number) => nativeToScVal(n, { type: "u32" });
+const bytes32 = (hex: string) => xdr.ScVal.scvBytes(Buffer.from(hex, "hex"));
+
+async function storeNameOf(tokenId: number) {
+  if (tokenId === 1) return "Sotechy";
+  const [m] = await db.select({ name: schema.merchants.name }).from(schema.merchants).where(eq(schema.merchants.tokenId, tokenId));
+  return m?.name ?? "Sotechy";
+}
+
+/** Which order a queued receipt step is for, how far along it is, and who bought it */
+async function stepOf(op: Op): Promise<{ order: string; step: number; buyer: unknown; store: string } | null> {
+  if (op.kind === "near_status") {
+    const step = STEP[String(op.data.status)];
+    return step === undefined ? null : { order: String(op.data.order), step, buyer: op.data.to, store: String(op.data.storeName ?? "Sotechy") };
+  }
+  // The full receipt, written when the order is delivered
+  const [r] = await db
+    .select({ order: schema.orders.orderNumber })
+    .from(schema.receipts)
+    .innerJoin(schema.orders, eq(schema.orders.id, schema.receipts.orderId))
+    .where(eq(schema.receipts.id, Number(op.data.receiptId)));
+  return r ? { order: r.order, step: STEP.delivered, buyer: op.data.to, store: await storeNameOf(Number(op.data.store)) } : null;
+}
+
+/**
+ * A shopper with a passkey wallet gets the receipt as a soulbound NFT, minted when the order is paid (or at whatever
+ * step it's at when the wallet first sees it) and moved on with the order. Returns null when there's no NFT to write,
+ * and the step is recorded by its fingerprint transaction instead.
+ */
+async function receiptNftStep(op: Op, fingerprint: string) {
+  if (!RECEIPTS_CONTRACT) return null;
+  const s = await stepOf(op);
+  if (!s) return null;
+  const c = new Contract(RECEIPTS_CONTRACT);
+  const id = (await view(RECEIPTS_CONTRACT, "receipt_of_order", str(s.order))) as number | null | undefined;
+  if (id !== undefined && id !== null) {
+    const nft = (await view(RECEIPTS_CONTRACT, "receipt", u32(Number(id)))) as { status: number } | undefined;
+    // The contract only moves forward, and nothing follows delivered or refunded
+    if (!nft || nft.status >= STEP.delivered || s.step <= nft.status) return null;
+    return sendSoroban(c.call("set_status", str(s.order), u32(s.step), bytes32(fingerprint)));
+  }
+  const w = await walletOf(s.buyer);
+  if (!w || w.syncedAt! > op.createdAt) return null;
+  return sendSoroban(c.call("mint", addr(w.contractId), str(s.order), str(s.store.slice(0, 64)), bytes32(fingerprint), u32(s.step)));
+}
+
+/** A receipt step: on the shopper's receipt NFT when they have a passkey wallet, and otherwise a transaction whose memo is its fingerprint */
 async function recordReceipt(op: Op) {
-  const fingerprint = String(op.data.fingerprint ?? "").replace(/^0x/, "");
-  if (!/^[0-9a-f]{64}$/i.test(fingerprint)) return "n/a";
+  const fingerprint = String(op.data.fingerprint ?? "").replace(/^0x/, "").toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(fingerprint)) return "n/a";
+  const nft = await receiptNftStep(op, fingerprint);
+  if (nft) return nft;
   // A sequence bump to 0 changes nothing: the transaction is there only to carry the memo
   return sendClassic((b) => b.addOperation(Operation.bumpSequence({ bumpTo: "0" })).addMemo(Memo.hash(fingerprint)));
 }
@@ -513,6 +568,40 @@ export async function retryStellar() {
   return rows.length;
 }
 
+/** An order's receipt NFT, if it has one */
+export async function receiptNftOf(order: string) {
+  if (!RECEIPTS_CONTRACT) return null;
+  const id = (await view(RECEIPTS_CONTRACT, "receipt_of_order", str(order))) as number | null | undefined;
+  if (id === undefined || id === null) return null;
+  const r = (await view(RECEIPTS_CONTRACT, "receipt", u32(Number(id)))) as { owner: string; status: number; fingerprint: Uint8Array };
+  return { id: Number(id), owner: r.owner, status: r.status, fingerprint: Buffer.from(r.fingerprint).toString("hex") };
+}
+
+/** SEP-50 metadata for a receipt NFT (its token_uri) */
+export async function receiptNftMetadata(tokenId: number) {
+  if (!RECEIPTS_CONTRACT) return null;
+  const r = (await view(RECEIPTS_CONTRACT, "receipt", u32(tokenId)).catch(() => undefined)) as
+    | { owner: string; order: string; store: string; status: number; fingerprint: Uint8Array; issued_at: bigint; updated_at: bigint }
+    | null
+    | undefined;
+  if (!r) return null;
+  const fingerprint = `0x${Buffer.from(r.fingerprint).toString("hex")}`;
+  return {
+    name: `Sotechy receipt ${r.order}`,
+    description: `The receipt for order ${r.order} at ${r.store} on Sotechy. It can't be transferred, and its status moves with the order. The fingerprint is the keccak256 of the full receipt, so whoever holds the receipt can check it.`,
+    image: RECEIPT_IMAGE,
+    external_url: "https://sotechy.shop",
+    attributes: [
+      { trait_type: "Store", value: r.store },
+      { trait_type: "Order", value: r.order },
+      { trait_type: "Status", value: STEP_NAME[r.status] ?? String(r.status) },
+      { trait_type: "Issued", value: new Date(Number(r.issued_at) * 1000).toISOString() },
+      { trait_type: "Fingerprint", value: fingerprint },
+    ],
+    owner: r.owner,
+  };
+}
+
 export async function stellarStatus() {
   const mode = await stellarMode();
   if (!operator) return { setUp: false, network: env.STELLAR_NETWORK, operator: null, treasury, xlm: null, wallets: 0, mode, explorer: STELLAR_EXPLORER };
@@ -521,5 +610,6 @@ export async function stellarStatus() {
     .then((a) => Number(a.balances.find((b) => b.asset_type === "native")?.balance ?? 0))
     .catch(() => null);
   const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.stellarWallets);
-  return { setUp: stellarOn(), network: env.STELLAR_NETWORK, operator: operator.publicKey(), treasury, xlm, wallets: n, mode, explorer: STELLAR_EXPLORER };
+  const nfts = RECEIPTS_CONTRACT ? Number((await view(RECEIPTS_CONTRACT, "total_supply").catch(() => null)) ?? 0) : null;
+  return { setUp: stellarOn(), network: env.STELLAR_NETWORK, operator: operator.publicKey(), treasury, xlm, wallets: n, mode, explorer: STELLAR_EXPLORER, receiptsContract: RECEIPTS_CONTRACT, nfts };
 }

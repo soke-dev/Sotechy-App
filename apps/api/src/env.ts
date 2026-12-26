@@ -128,6 +128,8 @@ const schema = z.object({
       .regex(/^G[A-Z2-7]{55}$/, "STELLAR_TREASURY must be a Stellar account (G…)")
       .optional(),
   ),
+  /** The receipt NFT contract (C…, stellar/contracts/receipts); without it receipts are fingerprint transactions only */
+  STELLAR_RECEIPTS_CONTRACT: trimmed(z.string().regex(/^C[A-Z2-7]{55}$/, "STELLAR_RECEIPTS_CONTRACT must be a Stellar contract (C…)").optional()),
   STELLAR_RPC_URL: trimmed(z.string().url().optional()),
   /** Testnet only: an issuer whose "USDC" stands in for Circle's, for end-to-end tests */
   STELLAR_TEST_USDC_ISSUER: trimmed(z.string().regex(/^G[A-Z2-7]{55}$/).optional()),

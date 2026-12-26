@@ -4,7 +4,7 @@ import { and, eq, gt, isNull } from "drizzle-orm";
 import { Asset, Horizon, Keypair, Memo, Networks, Operation, TransactionBuilder } from "@stellar/stellar-sdk";
 import { db, schema } from "../src/db/client";
 import { confirmPayment, placeOrder, updateOrderStatus } from "../src/services/orders";
-import { openStellarPayment, savedStellar, sep7, storeAsset, syncWallet, USDC, walletBalances, watchPayments, writeStellarQueue } from "../src/services/stellar";
+import { openStellarPayment, RECEIPTS_CONTRACT, receiptNftMetadata, receiptNftOf, savedStellar, sep7, storeAsset, syncWallet, USDC, walletBalances, watchPayments, writeStellarQueue } from "../src/services/stellar";
 import { earning, sendTokens, walletAddress } from "../src/services/tokens";
 
 const { appSettings, users, branches, products, productVariants, inventory, payments, orders, stellarWallets, chainOps } = schema;
@@ -111,12 +111,22 @@ async function main() {
   const steps = await db.select().from(chainOps).where(eq(chainOps.contract, "receipts"));
   const written = steps.filter((s) => /^[0-9a-f]{64}$/.test(s.stellarTx ?? ""));
   check("every receipt step is a Stellar transaction", written.length === steps.length && steps.length >= 3, `${written.length} of ${steps.length}`);
-  let memoOk = true;
-  for (const s of written) {
-    const tx = await horizon.transactions().transaction(s.stellarTx!).call();
-    if (Buffer.from(tx.memo ?? "", "base64").toString("hex") !== String(s.data.fingerprint).replace(/^0x/, "")) memoOk = false;
+  if (RECEIPTS_CONTRACT) {
+    // The shopper has a passkey wallet, so the receipt is an NFT on it, moved on to delivered
+    const nft = await receiptNftOf(a.order.orderNumber);
+    const [full] = await db.select().from(schema.receipts).where(eq(schema.receipts.orderId, a.order.id));
+    check("the receipt is an NFT on the shopper's wallet", nft?.owner === WALLET, JSON.stringify(nft));
+    check("the NFT says delivered, with the full receipt's fingerprint", nft?.status === 2 && nft.fingerprint === full.fingerprint.replace(/^0x/, "").toLowerCase());
+    const meta = nft ? await receiptNftMetadata(nft.id) : null;
+    check("its metadata names the order and status", !!meta?.name.includes(a.order.orderNumber) && meta.attributes.some((x) => x.value === "Delivered"), meta?.name ?? "");
+  } else {
+    let memoOk = true;
+    for (const s of written) {
+      const tx = await horizon.transactions().transaction(s.stellarTx!).call();
+      if (Buffer.from(tx.memo ?? "", "base64").toString("hex") !== String(s.data.fingerprint).replace(/^0x/, "")) memoOk = false;
+    }
+    check("each one's memo is that receipt's fingerprint", memoOk);
   }
-  check("each one's memo is that receipt's fingerprint", memoOk);
   const [oa] = await db.select().from(orders).where(eq(orders.id, a.order.id));
   const earned = earning(oa);
   let bal = (await walletBalances(WALLET, [{ tokenId: 1, ticker: "SOTECHY" }]))[0];

@@ -13,6 +13,7 @@ import {
   deployWallet,
   openStellarPayment,
   paymentForStellarToken,
+  receiptNftMetadata,
   savedStellar,
   sep7,
   stellarAvailableFor,
@@ -85,6 +86,15 @@ export const stellarRoutes = new Hono<AppEnv>()
   })
 
   /** The shopper's passkey wallet, if they have one, with their store tokens as Stellar has them */
+  /** A receipt NFT's metadata (the contract's token_uri points here) */
+  .get("/receipts/:id", async (c) => {
+    const id = Number(c.req.param("id"));
+    if (!Number.isInteger(id) || id < 1) throw notFound("No such receipt");
+    const meta = await receiptNftMetadata(id);
+    if (!meta) throw notFound("No such receipt");
+    c.header("Cache-Control", "public, max-age=60");
+    return c.json(meta);
+  })
   .get("/wallet", requireAuth, async (c) => {
     const user = c.get("user");
     const available = await stellarAvailableFor(user.id);

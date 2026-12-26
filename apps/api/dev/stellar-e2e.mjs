@@ -64,6 +64,8 @@ const env = {
   CHAIN_WRITES_IN_DEV: "true",
   E2E_PAYER_SECRET: payer.secret(),
   E2E_WALLET: wallet,
+  // Optional: a receipt NFT contract on testnet whose admin is the operator
+  ...(process.env.STELLAR_TEST_RECEIPTS_CONTRACT && { STELLAR_RECEIPTS_CONTRACT: process.env.STELLAR_TEST_RECEIPTS_CONTRACT }),
   // Nothing else may reach a real chain
   BASE_RPC_URL: "http://127.0.0.1:9",
   MONAD_RPC_URL: "http://127.0.0.1:9",

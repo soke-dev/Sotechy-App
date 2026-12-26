@@ -14,10 +14,8 @@ pub const SHIPPED: u32 = 1;
 pub const DELIVERED: u32 = 2;
 pub const REFUNDED: u32 = 3;
 
-/// About 5 seconds a ledger. Entries touched with under 30 days left are kept for another 120.
-const LEDGERS_PER_DAY: u32 = 17_280;
-const TTL_THRESHOLD: u32 = 30 * LEDGERS_PER_DAY;
-const TTL_EXTEND_TO: u32 = 120 * LEDGERS_PER_DAY;
+// Storage lives as long as Stellar's minimum (about 120 days on mainnet) and is never extended here, so a mint only
+// pays for what it writes. After that an entry is archived, not lost: anyone can restore it.
 
 #[contracterror]
 #[derive(Copy, Clone, Debug, Eq, PartialEq, PartialOrd, Ord)]
@@ -200,7 +198,6 @@ impl SotechyReceipts {
 fn admin(env: &Env) {
     let a: Address = env.storage().instance().get(&Key::Admin).unwrap();
     a.require_auth();
-    env.storage().instance().extend_ttl(TTL_THRESHOLD, TTL_EXTEND_TO);
 }
 
 fn get(env: &Env, token_id: u32) -> Receipt {
@@ -209,7 +206,6 @@ fn get(env: &Env, token_id: u32) -> Receipt {
 
 fn set<V: soroban_sdk::IntoVal<Env, soroban_sdk::Val>>(env: &Env, key: &Key, v: &V) {
     env.storage().persistent().set(key, v);
-    env.storage().persistent().extend_ttl(key, TTL_THRESHOLD, TTL_EXTEND_TO);
 }
 
 #[cfg(test)]
