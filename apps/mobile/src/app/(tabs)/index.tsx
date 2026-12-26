@@ -12,6 +12,7 @@ import { HomePopup } from "@/components/home-popup";
 import { HomeSearch } from "@/components/home-search";
 import { MenuButton } from "@/components/menu";
 import { ProductRail } from "@/components/product-rail";
+import { useTagRows } from "@/components/tag-rails";
 import { SupportChat } from "@/components/support-chat";
 import { MaintenanceNotice } from "@/components/maintenance";
 import { useTabBarInset } from "@/components/tab-bar";
@@ -145,6 +146,8 @@ export default function HomeScreen() {
     const lists = await Promise.all(slugs.map((slug) => api.products({ store: slug, sort: "newest" }).catch(() => [])));
     return new Map(slugs.map((slug, i) => [slug, lists[i].slice(0, ROW_SIZE)]));
   }, [rowSlugs]);
+  // Rows by product type, brand and price, across every store
+  const tagRows = useTagRows();
   const featuredMix = useMemo(() => {
     const per = Math.max(1, Math.floor(ROW_SIZE / Math.max(1, featuredPick.length)));
     return featuredPick.flatMap((slug) => shuffled(storeRows.data?.get(slug) ?? []).slice(0, per));
@@ -417,6 +420,10 @@ export default function HomeScreen() {
       />
 
       <ProductRail title="Top deals" subtitle="Sold by Sotechy" products={deals} dark onSeeAll={() => shop({ featured: "1" })} />
+
+      {tagRows.map((r, i) => (
+        <ProductRail key={r.key} title={r.title} subtitle={r.subtitle} products={r.products} dark={i % 3 === 1} onSeeAll={() => shop(r.seeAll)} />
+      ))}
 
       {/* Sotechy's category rows, with each Pro store's own dark row after every other one */}
       {tops.map((c, i) => {
