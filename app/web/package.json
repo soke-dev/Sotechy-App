@@ -1,0 +1,18 @@
+{
+  "name": "sotechy-stellar-pages",
+  "private": true,
+  "type": "module",
+  "description": "Sotechy's pay page (any Stellar wallet, any asset) and passkey wallet page",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@creit.tech/stellar-wallets-kit": "^2.8.0",
+    "@stellar/stellar-sdk": "^17.5.0",
+    "qrcode": "1.5.4",
+    "smart-account-kit": "^0.11.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}
