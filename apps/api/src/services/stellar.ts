@@ -10,7 +10,7 @@
 //   fingerprint). The asset needs Sotechy's authorisation to hold and Sotechy can claw it back, so a token can't be
 //   sold or sent outside Sotechy: it's spent at its store, which claws it back.
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import {
   Account,
   Address,
@@ -475,6 +475,44 @@ export function startStellarWorker(confirm: Confirm) {
 }
 
 /** For Admin → Settings: whether it's set up, who sees it, and the operator's XLM (it pays every fee) */
+// ---------------------------------------------------------------------------
+// Admin: what's written, what's waiting, and putting old receipts on Stellar
+// ---------------------------------------------------------------------------
+
+const IS_HASH = sql`${ops.stellarTx} ~ '^[0-9a-f]{64}$'`;
+const OLD_RECEIPT = and(eq(ops.contract, "receipts"), eq(ops.kind, "receipt"), eq(ops.stellarTx, "n/a"));
+
+export async function stellarQueue() {
+  const [q] = await db
+    .select({
+      done: sql<number>`(count(*) filter (where ${IS_HASH}))::int`,
+      waiting: sql<number>`(count(*) filter (where ${ops.stellarAt} is null and ${ops.stellarTries} < ${MAX_TRIES}))::int`,
+      stuck: sql<number>`(count(*) filter (where ${ops.stellarAt} is null and ${ops.stellarTries} >= ${MAX_TRIES}))::int`,
+      receipts: sql<number>`(count(*) filter (where ${ops.contract} = 'receipts' and ${ops.kind} = 'receipt' and ${IS_HASH}))::int`,
+      oldReceipts: sql<number>`(count(*) filter (where ${OLD_RECEIPT}))::int`,
+      last: sql<string | null>`max(${ops.stellarAt}) filter (where ${IS_HASH})`,
+    })
+    .from(ops);
+  const [e] = await db.select({ error: ops.stellarError }).from(ops).where(and(isNull(ops.stellarAt), isNotNull(ops.stellarError))).orderBy(asc(ops.id)).limit(1);
+  return { ...q, last: q.last ? new Date(q.last).toISOString() : null, lastError: e?.error ?? null };
+}
+
+/** Receipts from before Stellar was switched on: queued so each gets its fingerprint transaction (about 0.00001 XLM each) */
+export async function queueOldStellarReceipts() {
+  const rows = await db.update(ops).set({ stellarTx: null, stellarAt: null, stellarTries: 0, stellarError: null }).where(OLD_RECEIPT).returning({ id: ops.id });
+  return rows.length;
+}
+
+/** Lets writes that failed too often go again */
+export async function retryStellar() {
+  const rows = await db
+    .update(ops)
+    .set({ stellarTries: 0, stellarError: null })
+    .where(and(isNull(ops.stellarAt), sql`${ops.stellarTries} >= ${MAX_TRIES}`))
+    .returning({ id: ops.id });
+  return rows.length;
+}
+
 export async function stellarStatus() {
   const mode = await stellarMode();
   if (!operator) return { setUp: false, network: env.STELLAR_NETWORK, operator: null, treasury, xlm: null, wallets: 0, mode, explorer: STELLAR_EXPLORER };

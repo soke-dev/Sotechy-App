@@ -44,3 +44,36 @@ export async function setPrimaryChain(chain: "monad" | "base" | "xlayer" | "near
     return { error: errorMessage(err) };
   }
 }
+
+/** Stellar: who sees it (off, staff, everyone) */
+export async function setStellarMode(mode: "off" | "staff" | "everyone"): Promise<{ ok: true } | { error: string }> {
+  try {
+    await api.put("/admin/settings/stellar", { mode });
+    revalidatePath("/tokens");
+    revalidatePath("/settings");
+    return { ok: true };
+  } catch (err) {
+    return { error: errorMessage(err) };
+  }
+}
+
+/** Stellar: queue the receipts from before it was switched on */
+export async function queueOldStellarReceipts(password: string): Promise<{ queued: number } | { error: string }> {
+  try {
+    const result = await withPassword<{ queued: number }>("POST", "/admin/chain/stellar/old-receipts", {}, password);
+    revalidatePath("/tokens");
+    return result;
+  } catch (err) {
+    return { error: errorMessage(err) };
+  }
+}
+
+export async function retryStellar(): Promise<{ retried: number } | { error: string }> {
+  try {
+    const result = await api.post<{ retried: number }>("/admin/chain/stellar/retry", {});
+    revalidatePath("/tokens");
+    return result;
+  } catch (err) {
+    return { error: errorMessage(err) };
+  }
+}

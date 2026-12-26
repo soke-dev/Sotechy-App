@@ -1,0 +1,17 @@
+[package]
+name = "sotechy-receipts"
+description = "Sotechy receipts on Stellar: a soulbound NFT for each order, held in the shopper's passkey wallet, whose status moves with the order"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["lib", "cdylib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }

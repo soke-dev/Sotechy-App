@@ -15,6 +15,7 @@ import { linksOn } from "../../services/chain-primary";
 import { env } from "../../env";
 import { CROSS_BONUS, latestActivity, reserveSummary, tokenRegistry } from "../../services/tokens";
 import { db, schema } from "../../db/client";
+import { queueOldStellarReceipts, retryStellar, stellarQueue, stellarStatus } from "../../services/stellar";
 
 const ADMIN = requireRole("admin");
 
@@ -124,13 +125,25 @@ async function nearStatus() {
 
 export const adminChainRoutes = new Hono<AppEnv>()
   .get("/chain", async (c) => {
-    const [evm, near, queue, tokens, activity, reserve] = await Promise.all([Promise.all((["monad", "base", "xlayer"] as const).map(chainStatus)), nearStatus(), queueStats(), tokenRegistry(), latestActivity(), reserveSummary()]);
+    const stellar = Promise.all([stellarStatus(), stellarQueue()])
+      .then(([status, queue]) => ({ ...status, queue }))
+      .catch(() => null);
+    const [evm, near, queue, tokens, activity, reserve, stellarNow] = await Promise.all([
+      Promise.all((["monad", "base", "xlayer"] as const).map(chainStatus)),
+      nearStatus(),
+      queueStats(),
+      tokenRegistry(),
+      latestActivity(),
+      reserveSummary(),
+      stellar,
+    ]);
     const chains = [...evm, near];
     const { chain: primary, links } = await chainView();
     return c.json({
       chains: chains.filter((x) => x !== null),
       primary,
       queue,
+      stellar: stellarNow,
       tokens,
       tokensUrl: links.tokensContract,
       activity: activity.map((a) => ({ ...a, txUrl: a.tx ? links.tx(a.tx) : null })),
@@ -185,6 +198,17 @@ export const adminChainRoutes = new Hono<AppEnv>()
     forgetPrimary();
     await audit(db, { actorId: c.get("user").id, action: "chain.primary", entityType: "chain", details: value });
     return c.json(value);
+  })
+  /** Stellar: receipts from before it was switched on get their fingerprint transactions too */
+  .post("/chain/stellar/old-receipts", ADMIN, requirePassword, async (c) => {
+    const queued = await queueOldStellarReceipts();
+    await audit(db, { actorId: c.get("user").id, action: "chain.stellar_old_receipts", entityType: "chain", details: { queued } });
+    return c.json({ queued });
+  })
+  .post("/chain/stellar/retry", ADMIN, async (c) => {
+    const retried = await retryStellar();
+    await audit(db, { actorId: c.get("user").id, action: "chain.stellar_retry", entityType: "chain", details: { retried } });
+    return c.json({ retried });
   })
   /** Lets changes that failed too often on Monad go again */
   .post("/chain/retry", ADMIN, async (c) => {

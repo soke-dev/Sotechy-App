@@ -172,7 +172,7 @@ export function TokensView({
       <PageHeader
         illo="coin"
         title="Tokens & reserve"
-        description="Every store's $TICKER token and every receipt, written on the blockchain (Monad or Base), and the reserve that backs the tokens."
+        description="Every store's $TICKER token and every receipt, written on chain (the main chain and Stellar), and the reserve that backs the tokens."
       />
       <Tabs
         className="mb-5"
@@ -182,7 +182,7 @@ export function TokensView({
           { id: "reserve", label: "Reserve" },
           { id: "tokens", label: "Tokens", count: tokens.length },
           { id: "activity", label: "Activity" },
-          { id: "chain", label: "Monad & Base" },
+          { id: "chain", label: "Chains" },
         ]}
       />
       {tab === "chain" && chain}
