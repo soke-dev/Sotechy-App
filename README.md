@@ -13,17 +13,26 @@
 | **Passkey wallets** | A Stellar smart wallet made with Face ID or a fingerprint. No seed phrase, no app to install, and Sotechy pays the fee |
 | **Pay with Stellar** | USDC from any Stellar wallet, or XLM or any other asset converted to the exact USDC in the same payment |
 
+## Who it's for
+
+- **Shoppers in Nigeria** who want to buy from sellers someone has checked, keep a receipt they can prove, and earn rewards that are worth something.
+- **Stores** that want buyers to trust them, a way to reward regulars without paying for it themselves, and payment in naira or digital dollars.
+
 ---
 
-## Try it in two minutes
+## How to run
 
-Everything below runs on testnet with fresh accounts funded by Friendbot, so there's nothing to set up:
+**You need:** Node.js 20 or later with npm. To build and test the contracts you also need Rust (stable) and the [Stellar CLI](https://developers.stellar.org/docs/tools/cli).
+
+**Environment variables:** none. The demo makes new testnet accounts and funds them from Friendbot, so there are no keys to set and no secrets anywhere.
+
+**The one command** (from the repository root), which runs everything on Stellar testnet:
 
 ```bash
-cd demo
-npm install
-npm run demo
+cd demo && npm install && npm run demo
 ```
+
+What it prints:
 
 ```
 1. The receipt NFT contract
@@ -150,7 +159,7 @@ Sotechy API (Hono, Postgres) ── app/api/stellar.ts
 | [`app/mobile`](app/mobile), [`app/admin`](app/admin) | The app's wallet hook, and the admin card: on/off for staff or everyone, operator XLM, receipts written, a button to put old receipts on Stellar |
 | [`scripts`](scripts) | Mainnet setup (the treasury's USDC trustline) and the receipt contract deploy |
 
-`app/` is taken from Sotechy's production code and runs inside Sotechy's API and apps. The contracts and the demo run on their own.
+`app/` is taken from Sotechy's production code and runs inside Sotechy's API and apps. The contracts and the demo run on their own. The full source of the apps it comes from (API, mobile app, admin and website) is on this repository's [`main` branch](https://github.com/soke-dev/Sotechy-App/tree/main); the Stellar module there is `apps/api/src/services/stellar.ts`.
 
 ## Design choices
 
@@ -180,7 +189,23 @@ Everything in this repository was built for the hackathon, and every commit on t
 - the app and admin pieces
 - the mainnet deployment
 
-Sotechy's marketplace (stores, orders, the token ledger, the apps) existed before. It's described here, not included.
+Sotechy's marketplace (stores, orders, the token ledger, the apps) existed before. Its full source is on the [`main` branch](https://github.com/soke-dev/Sotechy-App/tree/main).
+
+## Status: what's live, and what isn't yet
+
+Honest notes, as of submission:
+
+- **Live on mainnet:**
+  - the receipt NFT contract
+  - $SOTECHY as a Stellar asset, with its issuer rules
+  - a real passkey wallet holding 665,500 $SOTECHY
+  - the treasury's USDC trustline
+  - **Pay with Stellar** switched on for everyone in the Sotechy app
+- **Not yet seen on mainnet:** no shopper has paid with Stellar or been minted a receipt NFT on mainnet yet; those wait for real orders. Both flows run end to end on testnet in the demo above.
+- **The demo's wallet is a stand-in.** Making a real passkey wallet needs a phone's Face ID or fingerprint, so the demo uses a second deployed contract as the wallet. Any contract address can hold Stellar assets and NFTs in the same way.
+- **The demo's USDC is a test issuer.** Testnet has no Circle USDC to hand out, so the demo issues its own "USDC" and offers it for XLM, which is how the path payment finds a route.
+- **`app/` doesn't build on its own.** It's an excerpt that relies on Sotechy's database, sign-in and token ledger; it builds and runs inside the full app on `main`.
+- **Receipt storage isn't extended.** After Stellar's minimum lifetime (about 120 days) a receipt is archived, and anyone can restore it.
 
 **Next:**
 - receipt NFTs for orders made before a shopper's wallet existed
