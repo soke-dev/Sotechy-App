@@ -57,7 +57,7 @@ export const WALLET_WASM_HASH = "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4f
 /** The contract that checks passkey (WebAuthn) signatures for those wallets, on mainnet (stellar-accounts 0.8) */
 export const WEBAUTHN_VERIFIER = "CB7HENHJ7NF34I5FFXQK7D5I3WWQRGB5O5XO77D3NXMT7LM7LOKRQ5YR";
 /** Soulbound receipt NFTs on shoppers' passkey wallets (stellar/contracts/receipts) */
-export const RECEIPTS_CONTRACT = env.STELLAR_RECEIPTS_CONTRACT ?? null;
+export const RECEIPTS_CONTRACT = env.STELLAR_RECEIPTS_CONTRACT ?? (mainnet ? "CDARZ7T7H7KLBEPLPGIOR4LZGUOYVI3YCR6ZBBGVTL6BDIA424LOQYOW" : null);
 const RECEIPT_IMAGE = "https://sotechy.shop/brand/sotechy-icon-512.png";
 /** The most Sotechy pays to put one passkey wallet on Stellar */
 const MAX_WALLET_FEE_STROOPS = 15_000_000; // 1.5 XLM
