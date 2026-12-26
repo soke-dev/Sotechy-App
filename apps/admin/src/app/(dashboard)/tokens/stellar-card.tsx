@@ -21,6 +21,8 @@ export interface StellarStatus {
   wallets: number;
   mode: Mode;
   explorer: string;
+  receiptsContract?: string | null;
+  nfts?: number | null;
   queue: { done: number; waiting: number; stuck: number; receipts: number; oldReceipts: number; last: string | null; lastError: string | null };
 }
 
@@ -134,6 +136,21 @@ export function StellarCard({ s }: { s: StellarStatus }) {
           <p className="mt-1 text-xs text-muted">Store tokens go onto these as shoppers earn them.</p>
         </div>
       </div>
+
+      <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted">
+        {s.receiptsContract ? (
+          <>
+            <span>
+              <strong className="text-ink">{count(s.nfts ?? 0)}</strong> receipt NFTs on shoppers&apos; passkey wallets
+            </span>
+            <a href={`${s.explorer}/contract/${s.receiptsContract}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-mono text-xs hover:text-ink">
+              {short(s.receiptsContract)} <ExternalLink size={12} />
+            </a>
+          </>
+        ) : (
+          <span>Receipt NFTs are off (no STELLAR_RECEIPTS_CONTRACT): receipts are fingerprint transactions only.</span>
+        )}
+      </p>
 
       {q.stuck > 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-3 rounded-2xl bg-bad-soft px-4 py-3 text-sm text-bad">
