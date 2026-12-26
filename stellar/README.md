@@ -9,6 +9,14 @@ What runs on Stellar mainnet is built from Stellar's own parts, so there's no co
 
 `dev/stellar-e2e.mjs` in `apps/api` runs it end to end on testnet.
 
+## `contracts/receipts`: receipt NFTs (on mainnet)
+
+Shoppers with a passkey wallet get each order's receipt as a soulbound NFT, minted when the order is paid and moved on with it (on its way, delivered, or refunded). It holds the order number, the store, the status and the receipt's fingerprint, and follows the read side of SEP-50 (`name`, `symbol`, `token_uri`, `owner_of`, `balance`); metadata is served at `https://api.sotechy.shop/stellar/receipts/<id>`. Shoppers without a wallet get the fingerprint transaction instead.
+
+- Mainnet: [`CDARZ7T7H7KLBEPLPGIOR4LZGUOYVI3YCR6ZBBGVTL6BDIA424LOQYOW`](https://stellar.expert/explorer/public/contract/CDARZ7T7H7KLBEPLPGIOR4LZGUOYVI3YCR6ZBBGVTL6BDIA424LOQYOW), admin the operator. Upload [77d29534…](https://stellar.expert/explorer/public/tx/77d295344fb8c42b69aa50303a1acd4a54a594d2e1fbf3721d07a2e25f2a3127) (11.66 XLM), deploy [da77b85e…](https://stellar.expert/explorer/public/tx/da77b85e6ddc0b88486bd11d7e8134bc835eb434dfd2dd8c0e60bcc24a2528df).
+- Storage isn't extended by the contract, so each mint pays only for what it writes; after Stellar's minimum (about 120 days) entries are archived and can be restored.
+- `cargo test -p sotechy-receipts` (5 tests); `scripts/deploy-receipts.sh` deploys it.
+
 ## `contracts/sotechy` (not deployed)
 
 A Soroban contract with the same rules as Sotechy's NEAR contract: store tokens and soulbound receipts whose status moves with the order. It's tested (`cargo test`, 7 tests) and works on testnet, but uploading it to mainnet costs about 25 XLM, so mainnet uses the built-in parts above instead.
