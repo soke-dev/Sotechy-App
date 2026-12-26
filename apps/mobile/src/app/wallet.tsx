@@ -19,7 +19,7 @@ import { formatTokens, tokenNaira } from "@/lib/marketplace";
 import { colors, fonts, gutter, radius, space } from "@/lib/theme";
 import { useAsync } from "@/lib/use-async";
 import { refreshHeldTokens } from "@/lib/held-tokens";
-import { StellarWalletCard } from "@/components/stellar-wallet";
+import { useStellarWallet } from "@/components/stellar-wallet";
 
 function ActionButton({ icon, label, onPress, primary }: { icon: IconName; label: string; onPress: () => void; primary?: boolean }) {
   return (
@@ -83,6 +83,8 @@ export default function WalletScreen() {
     };
   }, [to]);
   const { data, loading, error, reload } = useAsync(() => api.wallet(), [], { live: true });
+  // Their own Stellar passkey wallet: once they have one, Receive opens it on Stellar
+  const stellar = useStellarWallet();
   const wallet = data ?? { address: null, addressUrl: null, contractUrl: null, balances: [], activity: [] };
   const held = wallet.balances.filter((b) => b.amount > 0);
   // Nothing is picked until the customer chooses a token
@@ -207,9 +209,6 @@ export default function WalletScreen() {
             })}
           </View>
         </View>
-
-        {/* The shopper's own passkey wallet on Stellar, when it's on */}
-        <StellarWalletCard />
 
         {/* The last 10 movements; the rest are under Activity */}
         <View style={{ gap: space.sm }}>
@@ -491,6 +490,24 @@ export default function WalletScreen() {
             <Text style={{ fontFamily: fonts.displayHeavy, fontSize: 30, color: colors.ink }}>Your wallet</Text>
           )}
           <Txt variant="small" style={{ textAlign: "center" }}>Other Sotechy users send you tokens with your username. Share it and they&apos;ll find you.</Txt>
+          {stellar.wallet ? (
+            <View style={{ alignSelf: "stretch", paddingTop: space.sm }}>
+              <Button title="Open my wallet on Stellar" icon="open-outline" variant="dark" onPress={() => Linking.openURL(stellar.wallet!.explorer)} />
+            </View>
+          ) : stellar.available ? (
+            <View style={{ alignSelf: "stretch", gap: space.sm, paddingTop: space.sm }}>
+              <Txt variant="caption" style={{ textAlign: "center" }}>Keep your tokens in your own Stellar wallet: only your face, fingerprint or phone lock opens it, and Sotechy pays the fee.</Txt>
+              <Button
+                title={stellar.opening ? "Opening…" : "Create my Stellar wallet"}
+                icon="finger-print-outline"
+                disabled={stellar.opening}
+                onPress={async () => {
+                  await stellar.create();
+                  reload();
+                }}
+              />
+            </View>
+          ) : null}
         </View>
       </Sheet>
     </View>

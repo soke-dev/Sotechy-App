@@ -58,8 +58,7 @@ export const meRoutes = new Hono<AppEnv>()
   .get("/wallet", async (c) => {
     const wallet = await walletFor(c.get("user").id);
     const { links } = await chainView();
-    // With a Stellar passkey wallet, that's their wallet: every link goes to Stellar. Older activity, from before the
-    // wallet, keeps its link to where it was recorded then.
+    // With a Stellar passkey wallet, that's their wallet: every link goes to Stellar
     const stellar = await stellarHome(c.get("user").id);
     if (stellar) {
       const txs = await stellar.tokenTxs(wallet.activity.map((a) => a.id));
@@ -70,7 +69,8 @@ export const meRoutes = new Hono<AppEnv>()
         contractUrl: null,
         network: "stellar",
         balances: wallet.balances.map((b) => ({ ...b, tokenUrl: stellar.tokenUrl(b.ticker, b.tokenId) })),
-        activity: wallet.activity.map((a) => ({ ...a, txUrl: txs.get(a.id) ?? (a.tx ? links.tx(a.tx) : null) })),
+        // Older activity, from before the wallet, was put on it in one top-up: it links to the wallet itself
+        activity: wallet.activity.map((a) => ({ ...a, txUrl: txs.get(a.id) ?? stellar.addressUrl })),
       });
     }
     return c.json({
@@ -108,8 +108,8 @@ export const meRoutes = new Hono<AppEnv>()
     const { links } = await chainView();
     const stellar = await stellarHome(c.get("user").id);
     if (stellar) {
-      const onStellar = await stellar.receipt(r.id, c.req.param("id"));
-      if (onStellar.txUrl || onStellar.nftUrl) return c.json({ ...r, ...onStellar });
+      // Only ever Stellar for them; a receipt from before Stellar shows once it's written there too
+      return c.json({ ...r, ...(await stellar.receipt(r.id, c.req.param("id"))) });
     }
     return c.json({
       ...r,

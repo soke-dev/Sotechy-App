@@ -10,7 +10,7 @@
 //   fingerprint). The asset needs Sotechy's authorisation to hold and Sotechy can claw it back, so a token can't be
 //   sold or sent outside Sotechy: it's spent at its store, which claws it back.
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { and, asc, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import {
   Account,
   Address,
@@ -508,6 +508,39 @@ export async function walletBalances(contractId: string, tokens: { tokenId: numb
 // The worker
 // ---------------------------------------------------------------------------
 
+/**
+ * Puts each passkey wallet's store tokens right on Stellar: what Sotechy's ledger says the shopper holds, minted or
+ * clawed back for any difference (a top-up that failed, say). Only runs while no token change is queued, so it never
+ * races the queue.
+ */
+export async function reconcileStellarWallets() {
+  const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(ops).where(and(eq(ops.contract, "tokens"), isNull(ops.stellarAt)));
+  if (n > 0) return;
+  const te = schema.tokenEntries;
+  const wallets = await db.select().from(schema.stellarWallets).where(isNotNull(schema.stellarWallets.syncedAt));
+  for (const w of wallets) {
+    const held = await db
+      .select({ tokenId: te.tokenId, n: sql<number>`coalesce(sum(case when ${te.toUserId} = ${w.userId} then ${te.amount} else -${te.amount} end), 0)::bigint` })
+      .from(te)
+      .where(or(eq(te.toUserId, w.userId), eq(te.fromUserId, w.userId)))
+      .groupBy(te.tokenId);
+    for (const h of held) {
+      const asset = storeAsset(await tickerOf(h.tokenId), h.tokenId);
+      const sac = asset.contractId(STELLAR_PASSPHRASE);
+      const onChain = Number(BigInt((await view(sac, "balance", addr(w.contractId)).catch(() => 0n)) ?? 0) / UNITS);
+      const want = Math.max(0, Number(h.n));
+      try {
+        if (want > onChain) await mintTo(asset, w.contractId, want - onChain);
+        else if (onChain > want) await clawFrom(asset, w.contractId, onChain - want);
+      } catch (err) {
+        console.error(`Stellar: setting ${asset.getCode()} on ${w.contractId} to ${want} failed`, err instanceof Error ? err.message : err);
+      }
+    }
+  }
+}
+
+const RECONCILE_EVERY_MS = 3 * 60_000;
+let lastReconcile = 0;
 let busy = false;
 export function startStellarWorker(confirm: Confirm) {
   if (!stellarOn()) {
@@ -521,6 +554,10 @@ export function startStellarWorker(confirm: Confirm) {
     try {
       await watchPayments(confirm).catch((err) => console.error("Stellar payments watch failed", err instanceof Error ? err.message : err));
       if (writesAllowed) await writeStellarQueue();
+      if (writesAllowed && Date.now() - lastReconcile > RECONCILE_EVERY_MS) {
+        lastReconcile = Date.now();
+        await reconcileStellarWallets().catch((err) => console.error("Stellar wallet check failed", err instanceof Error ? err.message : err));
+      }
     } catch (err) {
       console.error("Stellar round failed", err);
     } finally {
