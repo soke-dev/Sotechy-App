@@ -1,0 +1,13 @@
+{
+  "name": "sotechy-stellar-demo",
+  "private": true,
+  "type": "module",
+  "description": "Sotechy on Stellar, end to end on testnet: receipt NFTs, store tokens, a wallet, fingerprint receipts and payments",
+  "scripts": {
+    "demo": "node demo.mjs"
+  },
+  "dependencies": {
+    "@noble/hashes": "^1.8.0",
+    "@stellar/stellar-sdk": "^17.5.0"
+  }
+}
