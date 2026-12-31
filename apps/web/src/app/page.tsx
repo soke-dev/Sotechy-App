@@ -152,7 +152,7 @@ export default function Home() {
             </div>
 
             {/* The sunrise, the phone and the stickers. On phones only the top half of the phone rises out of it. */}
-            <div className="relative -mx-5 h-[290px] overflow-hidden sm:mx-0 sm:h-[340px] lg:h-[600px] lg:overflow-visible">
+            <div className="relative -mx-5 h-[262px] overflow-hidden sm:mx-0 sm:h-[340px] lg:h-[600px] lg:overflow-visible">
               <div className="absolute bottom-10 left-1/2 -ml-[270px] h-[270px] w-[540px] origin-bottom scale-[0.8] overflow-hidden lg:bottom-[130px] lg:scale-100">
                 <div className="rise absolute left-0 top-0 h-[540px] w-[540px] rounded-full bg-gradient-to-b from-[#FDB913] to-[#F27405]" />
                 <div className="stripe absolute left-0 top-[176px] h-3.5 w-full bg-foreground" style={{ animationDelay: "0.9s" }} />
@@ -165,11 +165,11 @@ export default function Home() {
                   <Image src="/images/app/home.webp" alt="The Sotechy app's home screen" width={720} height={1520} priority className="block h-auto w-full rounded-[32px]" />
                 </div>
               </div>
-              <div className="floaty absolute left-3.5 top-[18px] flex items-center gap-2.5 rounded-[18px] border-[3px] border-foreground bg-[#FFF1DF] px-4 py-2.5 font-bold text-foreground shadow-[5px_5px_0_#F7931E] sm:top-[60px] lg:-left-2.5 lg:top-[150px]" style={{ "--r": "-7deg", animationDelay: "0.8s" } as CSSProperties}>
+              <div className="floaty absolute left-2.5 top-[64px] flex items-center gap-2 rounded-[16px] border-[3px] border-foreground bg-[#FFF1DF] px-3 py-2 text-[14px] font-bold sm:left-3.5 sm:gap-2.5 sm:rounded-[18px] sm:px-4 sm:py-2.5 sm:text-base text-foreground shadow-[5px_5px_0_#F7931E] sm:top-[60px] lg:-left-2.5 lg:top-[150px]" style={{ "--r": "-7deg", animationDelay: "0.8s" } as CSSProperties}>
                 <span className="coin-spin wordmark flex h-[30px] w-[30px] items-center justify-center rounded-full border-[2.5px] border-foreground bg-[#FDB913] text-[15px]">S</span>
                 +1 token per ₦1
               </div>
-              <div className="floaty absolute right-3.5 top-[104px] flex items-center gap-2.5 rounded-[18px] border-[3px] border-foreground bg-brand px-4 py-2.5 font-bold text-foreground shadow-[5px_5px_0_#FFF1DF] sm:top-[150px] lg:-right-1.5 lg:bottom-[210px] lg:top-auto" style={{ "--r": "6deg", animationDelay: "1.6s" } as CSSProperties}>
+              <div className="floaty absolute right-2.5 top-[76px] flex items-center gap-2 rounded-[16px] border-[3px] border-foreground bg-brand px-3 py-2 text-[14px] font-bold sm:right-3.5 sm:gap-2.5 sm:rounded-[18px] sm:px-4 sm:py-2.5 sm:text-base text-foreground shadow-[5px_5px_0_#FFF1DF] sm:top-[150px] lg:-right-1.5 lg:bottom-[210px] lg:top-auto" style={{ "--r": "6deg", animationDelay: "1.6s" } as CSSProperties}>
                 <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#17120E" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <circle cx="5.5" cy="17" r="3" />
                   <circle cx="18.5" cy="17" r="3" />
