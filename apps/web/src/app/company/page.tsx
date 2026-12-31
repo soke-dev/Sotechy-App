@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { BUSINESS } from "@sotechy/shared";
 import { EMAIL, SiteFooter, TIKTOK_URL, TikTokLogo, X_URL, XLogo } from "@/components/site-footer";
+import { ShopVisit } from "@/components/shop-visit";
 import { SiteHeader } from "@/components/site-header";
 
 export const metadata: Metadata = {
@@ -32,17 +33,17 @@ const TEAM: Person[] = [
     name: "Okotete Collins",
     role: "Co-founder & CEO",
     text: "Leads the company, the product and the technology behind the app and the store tools.",
-    photo: "/team/okotete-collins.jpg",
+    photo: "/team/okotete-collins.webp",
     x: "soke_decentra",
   },
   { name: "Okotete Chris", role: "Co-founder & Manager", text: "Co-founded Sotechy in 2022 and manages the day-to-day running of the business.", initials: "OC" },
-  { name: "Bryan Isaac", role: "Head of Marketing", text: "Runs marketing and the Sotechy brand.", photo: "/team/bryan-isaac.jpg" },
-  { name: "Whedo Stanley", role: "Head of Sales", text: "Brings stores and shoppers to Sotechy.", photo: "/team/whedo-stanley.jpg" },
+  { name: "Bryan Isaac", role: "Head of Marketing", text: "Runs marketing and the Sotechy brand.", photo: "/team/bryan-isaac.webp" },
+  { name: "Whedo Stanley", role: "Head of Sales", text: "Brings stores and shoppers to Sotechy.", photo: "/team/whedo-stanley.webp" },
   {
     name: "Okotete Destiny",
     role: "Head of Commerce (Logistics)",
     text: "Runs orders, pickup and delivery, so what you buy gets to you.",
-    photo: "/team/okotete-destiny.jpg",
+    photo: "/team/okotete-destiny.webp",
   },
 ];
 
@@ -54,15 +55,15 @@ const Arrow = () => (
 
 function TeamCard({ p }: { p: Person }) {
   return (
-    <article className="flex flex-col overflow-hidden rounded-[26px] border-[3px] border-foreground bg-white shadow-[6px_6px_0_#17120e]">
-      <div className="relative aspect-[4/5] overflow-hidden border-b-[3px] border-foreground bg-[#FFF1DC] grayscale">
+    <article className="flex min-h-[176px] overflow-hidden rounded-[22px] border-[3px] border-foreground bg-white shadow-[5px_5px_0_#17120e]">
+      <div className="w-[112px] shrink-0 border-r-[3px] border-foreground bg-[#E9E4DE] grayscale sm:w-[128px]">
         {p.photo ? (
-          <Image src={p.photo} alt={p.name} width={640} height={800} className="h-full w-full object-cover object-[center_20%]" />
+          <Image src={p.photo} alt={p.name} width={320} height={400} className="h-full w-full object-cover object-[center_20%]" />
         ) : (
-          <div className="flex h-full w-full items-end justify-center bg-[#FDB913]">
+          <div className="flex h-full w-full items-end justify-center">
             {/* A drawn stand-in until we have a photo */}
-            <svg viewBox="0 0 200 200" className="h-[88%] w-auto" aria-hidden>
-              <circle cx="100" cy="78" r="44" fill="#F7931E" stroke="#17120E" strokeWidth="5" />
+            <svg viewBox="0 0 200 200" className="w-[92%]" aria-hidden>
+              <circle cx="100" cy="78" r="44" fill="#B9B2AA" stroke="#17120E" strokeWidth="5" />
               <path d="M24 200c4-50 36-74 76-74s72 24 76 74z" fill="#17120E" />
               <text x="100" y="92" textAnchor="middle" fontFamily="sans-serif" fontWeight="800" fontSize="38" fill="#17120E">
                 {p.initials}
@@ -71,13 +72,13 @@ function TeamCard({ p }: { p: Person }) {
           </div>
         )}
       </div>
-      <div className="flex flex-1 flex-col p-5">
-        <h3 className="display text-[22px] leading-tight">{p.name}</h3>
-        <span className="mt-2 inline-flex w-fit rounded-full bg-foreground px-3 py-1 text-[13px] font-bold text-[#FDB913]">{p.role}</span>
-        <p className="mt-3 text-[15px] leading-relaxed text-ink-2">{p.text}</p>
+      <div className="flex min-w-0 flex-1 flex-col p-4">
+        <h3 className="display text-[19px] leading-tight">{p.name}</h3>
+        <span className="mt-1.5 inline-flex w-fit rounded-[10px] bg-foreground px-2.5 py-0.5 text-[12px] font-bold leading-snug text-[#FDB913]">{p.role}</span>
+        <p className="mt-2 text-[14px] leading-snug text-ink-2">{p.text}</p>
         {p.x && (
-          <a href={`https://x.com/${p.x}`} target="_blank" rel="noopener noreferrer" className="mt-auto inline-flex items-center gap-1.5 pt-3 text-[14px] font-semibold text-brand-strong hover:underline">
-            <XLogo size={12} />@{p.x}
+          <a href={`https://x.com/${p.x}`} target="_blank" rel="noopener noreferrer" className="mt-auto inline-flex items-center gap-1.5 pt-2 text-[13px] font-semibold text-brand-strong hover:underline">
+            <XLogo size={11} />@{p.x}
           </a>
         )}
       </div>
@@ -163,17 +164,18 @@ export default function CompanyPage() {
         <section className="mx-auto mt-20 max-w-[1240px] px-4 sm:px-8">
           <p className="mono text-xs text-brand-strong">The team</p>
           <h2 className="display mt-3 text-[36px] leading-tight sm:text-[52px]">The people who built and run it.</h2>
-          <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {TEAM.map((p) => (
               <TeamCard key={p.name} p={p} />
             ))}
-            <article className="flex flex-col justify-center rounded-[26px] border-[3px] border-foreground bg-brand p-7 shadow-[6px_6px_0_#17120e]">
-              <div className="display text-[72px] leading-none">5+</div>
-              <h3 className="display mt-3 text-[24px]">more staff</h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-foreground/80">Keeping the shop, the stores and the orders running, every day from our head office in Benin City.</p>
+            <article className="flex min-h-[176px] flex-col justify-center rounded-[22px] border-[3px] border-foreground bg-brand p-5 shadow-[5px_5px_0_#17120e]">
+              <div className="display text-[48px] leading-none">5+ <span className="text-[22px]">more staff</span></div>
+              <p className="mt-2 text-[14px] leading-snug text-foreground/80">Keeping the shop, the stores and the orders running, every day from our head office in Benin City.</p>
             </article>
           </div>
         </section>
+
+        <ShopVisit />
 
         {/* Contact */}
         <section id="contact" className="mx-auto mt-20 max-w-[1240px] scroll-mt-6 px-4 sm:px-8">

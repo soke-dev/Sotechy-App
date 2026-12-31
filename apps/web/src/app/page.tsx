@@ -3,6 +3,7 @@
 import Image from "next/image";
 import type { CSSProperties, ReactNode } from "react";
 import { MARKET_DEPARTMENTS } from "@sotechy/shared";
+import { ShopVisit } from "@/components/shop-visit";
 import { SiteFooter, shopLink } from "@/components/site-footer";
 import { APP_URL, MERCHANT_URL, SiteHeader, StoreIcon } from "@/components/site-header";
 import { APP_STORE_URL, AppleLogo, PLAY_STORE_URL, PlayLogo } from "@/components/store-logos";
@@ -552,6 +553,9 @@ export default function Home() {
             </div>
           </div>
         </section>
+
+        {/* The shop in Benin City */}
+        <ShopVisit id="shop" />
 
         {/* Get the app */}
         <section id="get" className="mx-auto max-w-[1240px] px-4 pb-20 pt-24 sm:px-8">
