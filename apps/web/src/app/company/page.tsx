@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BUSINESS } from "@sotechy/shared";
 import { EMAIL, SiteFooter, TIKTOK_URL, TikTokLogo, X_URL, XLogo } from "@/components/site-footer";
 import { ShopVisit } from "@/components/shop-visit";
+import { VideoFeature } from "@/components/video-popup";
 import { SiteHeader } from "@/components/site-header";
 
 export const metadata: Metadata = {
@@ -143,6 +144,8 @@ export default function CompanyPage() {
             </div>
           ))}
         </section>
+
+        <VideoFeature className="mt-20" />
 
         {/* Our story */}
         <section className="mx-auto mt-20 max-w-[1240px] px-4 sm:px-8">
