@@ -17,8 +17,6 @@ export const metadata: Metadata = {
 const STATS = [
   { big: "2022", small: "Our first shop opened, in Benin City" },
   { big: "5,000+", small: "Orders served in store and online" },
-  { big: "Low", small: "Fees for stores, paid only when they sell" },
-  { big: "3", small: "Ways to shop: iPhone, Android and the web" },
 ];
 
 const TIMELINE = [
@@ -102,7 +100,7 @@ export default function CompanyPage() {
             <rect width="100%" height="100%" fill="url(#co-dots)" />
           </svg>
           {/* the sunrise */}
-          <svg aria-hidden viewBox="0 0 400 200" className="absolute -bottom-1 right-[-60px] w-[420px] sm:right-10 sm:w-[520px]">
+          <svg aria-hidden viewBox="0 0 400 200" className="absolute -bottom-1 right-10 hidden w-[520px] sm:block">
             <defs>
               <clipPath id="co-sun">
                 <circle cx="200" cy="200" r="190" />
@@ -115,7 +113,7 @@ export default function CompanyPage() {
               ))}
             </g>
           </svg>
-          <div className="relative max-w-[1240px] px-6 pb-56 pt-14 sm:px-14 sm:pb-24 sm:pt-20">
+          <div className="relative max-w-[1240px] px-6 pb-12 pt-14 sm:px-14 sm:pb-24 sm:pt-20">
             <p className="mono text-xs text-[#FDB913]">Company</p>
             <h1 className="display mt-4 max-w-3xl text-[44px] leading-[0.98] sm:text-[76px]">
               The marketplace Nigerians <span className="text-brand">can trust.</span>
@@ -136,7 +134,7 @@ export default function CompanyPage() {
         </section>
 
         {/* Numbers */}
-        <section className="mx-auto mt-10 grid max-w-[1240px] grid-cols-2 gap-3 px-4 sm:mt-14 sm:gap-5 sm:px-8 lg:grid-cols-4">
+        <section className="mx-auto mt-10 grid max-w-[1240px] grid-cols-2 gap-3 px-4 sm:mt-14 sm:gap-5 sm:px-8">
           {STATS.map((s) => (
             <div key={s.big} className="rounded-[22px] border-[3px] border-foreground bg-white p-5 shadow-[5px_5px_0_#17120e] sm:p-6">
               <div className="display text-[40px] leading-none text-brand-strong sm:text-[54px]">{s.big}</div>
