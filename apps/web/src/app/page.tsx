@@ -1,94 +1,24 @@
 // sotechy.shop: what Sotechy is and where to shop (the iPhone and Android apps, and the web app).
 // "Sunrise Market": the brand's sunrise stripes, ink outlines and stickers, with a little motion throughout.
 import Image from "next/image";
-import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
-import { anyCategory, BUSINESS, MARKET_DEPARTMENTS } from "@sotechy/shared";
-import { DownloadMenu } from "@/components/download-menu";
+import { MARKET_DEPARTMENTS } from "@sotechy/shared";
+import { SiteFooter, shopLink } from "@/components/site-footer";
+import { APP_URL, MERCHANT_URL, SiteHeader, StoreIcon } from "@/components/site-header";
 import { APP_STORE_URL, AppleLogo, PLAY_STORE_URL, PlayLogo } from "@/components/store-logos";
 import { TokenCounter } from "@/components/token-counter";
 
-const APP_URL = "https://app.sotechy.shop";
-const X_URL = "https://x.com/sotechyshop";
-const TIKTOK_URL = "https://www.tiktok.com/@sotechyshop";
-const EMAIL = "hello@sotechy.shop";
-const MERCHANT_URL = "https://merchant.sotechy.shop";
 const SELL_VIDEO_URL = "https://youtu.be/M8ooFskZfHI";
 
 /** A department of the app's Shop screen, the same way the app's menu opens it */
-function shopLink(name: string) {
-  const d = MARKET_DEPARTMENTS.find((x) => x.name === name);
-  if (!d) return `${APP_URL}/shop`;
-  return `${APP_URL}/shop?category=${encodeURIComponent(anyCategory(...d.sections.flatMap((s) => s.items), ...(d.sotechy ?? [])))}&label=${encodeURIComponent(d.name)}`;
-}
-
-const FOOTER_LINKS: { title: string; links: { label: string; href: string }[] }[] = [
-  {
-    title: "Shop",
-    links: [
-      { label: "Shop on the web", href: APP_URL },
-      { label: "Phones & tablets", href: shopLink("Phones & tablets") },
-      { label: "Fashion", href: shopLink("Fashion") },
-      { label: "Home appliances", href: shopLink("Home appliances") },
-      { label: "All categories", href: `${APP_URL}/shop` },
-    ],
-  },
-  {
-    title: "Sotechy",
-    links: [
-      { label: "Sell on Sotechy", href: MERCHANT_URL },
-      { label: "Store tokens", href: "/rewards" },
-      { label: "Help & support", href: "/support" },
-    ],
-  },
-  {
-    title: "Policies",
-    links: [
-      { label: "Terms", href: "/terms" },
-      { label: "Privacy", href: "/privacy" },
-      { label: "Payments", href: "/payments" },
-      { label: "Delivery", href: "/delivery" },
-      { label: "Returns & refunds", href: "/returns" },
-    ],
-  },
-];
 
 const MARQUEE_CATEGORIES = "PHONES ✶ FASHION ✶ BEAUTY ✶ GROCERIES ✶ HOME APPLIANCES ✶ POWER & SOLAR ✶ COMPUTERS ✶";
 const MARQUEE_MOTTO = "SHOP ✶ EARN ✶ REPEAT ✶ SHOP ✶ EARN ✶ REPEAT ✶ SHOP ✶ EARN ✶ REPEAT ✶";
-
-function XLogo({ size = 16 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-      <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-    </svg>
-  );
-}
-
-function TikTokLogo({ size = 16 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-      <path d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 0 1-2.59 2.5c-1.42 0-2.6-1.16-2.6-2.6 0-1.72 1.66-3.01 3.37-2.48V9.66c-3.45-.46-6.47 2.22-6.47 5.64 0 3.33 2.76 5.7 5.69 5.7 3.14 0 5.69-2.55 5.69-5.7V9.01a7.35 7.35 0 0 0 4.3 1.38V7.3s-1.88.09-3.24-1.48Z" />
-    </svg>
-  );
-}
 
 /** The arrow: drawn, in a round ink chip on buttons */
 const ArrowIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <path d="M5 12h14M13 6l6 6-6 6" />
-  </svg>
-);
-/** A small shopfront (the Sell section's picture in miniature), for Sell on Sotechy */
-const StoreIcon = ({ className = "" }: { className?: string }) => (
-  <svg viewBox="0 0 40 40" aria-hidden className={`shrink-0 ${className}`}>
-    <g stroke="#FFF1DF" strokeWidth="2" strokeLinejoin="round">
-      <rect x="6" y="17" width="28" height="19" fill="#FFF6EA" />
-      <path d="M3 7h34v9H3z" fill="#F7931E" />
-      <path d="M11.5 7v9M20 7v9M28.5 7v9" strokeWidth="4" />
-      <path d="M3 16c2 3.5 6.5 3.5 8.5 0 2 3.5 6.5 3.5 8.5 0 2 3.5 6.5 3.5 8.5 0 2 3.5 6.5 3.5 8.5 0" fill="#F7931E" />
-      <rect x="9.5" y="23" width="10" height="8" rx="1" fill="#3A2914" />
-      <rect x="23" y="23" width="8" height="13" fill="#F27405" />
-    </g>
   </svg>
 );
 const Chip = ({ className = "" }: { className?: string }) => (
@@ -160,22 +90,7 @@ export default function Home() {
         </span>
       </a>
 
-      {/* Nav */}
-      <header className="mx-auto flex max-w-[1240px] items-center justify-between gap-4 px-4 py-5 sm:px-8">
-        <Image src="/brand/sotechy-logo.png" alt="Sotechy" width={900} height={248} priority className="h-10 w-auto sm:h-12" />
-        <nav className="hidden items-center gap-8 text-[15px] font-medium md:flex">
-          <a href="#how">How it works</a>
-          <a href="#tokens">Tokens</a>
-          <a href="#categories">Categories</a>
-          <a href="#sell">Sell</a>
-        </nav>
-        <div className="flex items-center gap-2">
-          <a href={MERCHANT_URL} className="hidden px-3 py-2 text-[15px] font-semibold sm:inline">
-            Sell on Sotechy
-          </a>
-          <DownloadMenu />
-        </div>
-      </header>
+      <SiteHeader home />
 
       <main>
         {/* Hero: dark, with the sunrise */}
@@ -674,54 +589,7 @@ export default function Home() {
       </main>
 
       {/* Footer */}
-      <footer className="overflow-hidden bg-foreground pt-16 text-[#FFF1DF]">
-        <div className="mx-auto max-w-[1240px] px-4 sm:px-8">
-          <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-[1.2fr_repeat(3,minmax(0,1fr))] lg:gap-12">
-            <div className="col-span-2 lg:col-span-1">
-              <div className="display text-4xl">
-                Shop stores you can <span className="text-brand">trust.</span>
-              </div>
-              <div className="mt-6 flex items-center gap-2">
-                <a href={`mailto:${EMAIL}`} className="mr-2 text-[#FFF1DF]/70 transition hover:text-white">
-                  {EMAIL}
-                </a>
-                <a href={X_URL} target="_blank" rel="noopener noreferrer" aria-label="Sotechy on X" className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 transition hover:border-white/50">
-                  <XLogo size={14} />
-                </a>
-                <a href={TIKTOK_URL} target="_blank" rel="noopener noreferrer" aria-label="Sotechy on TikTok" className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 transition hover:border-white/50">
-                  <TikTokLogo size={15} />
-                </a>
-              </div>
-            </div>
-            {FOOTER_LINKS.map((col) => (
-              <nav key={col.title} aria-label={col.title}>
-                <h3 className="mono text-xs text-[#FDB913]">{col.title}</h3>
-                <ul className="mt-4 space-y-3">
-                  {col.links.map((l) => (
-                    <li key={l.label}>
-                      {l.href.startsWith("/") ? (
-                        <Link href={l.href} className="text-[15px] text-[#FFF1DF]/75 transition hover:text-white">
-                          {l.label}
-                        </Link>
-                      ) : (
-                        <a href={l.href} className="text-[15px] text-[#FFF1DF]/75 transition hover:text-white">
-                          {l.label}
-                        </a>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-            ))}
-          </div>
-          <p className="mt-14 border-t border-white/10 pt-6 text-sm text-[#FFF1DF]/50">
-            © {BUSINESS.name} · {BUSINESS.headOffice}
-          </p>
-        </div>
-        <div aria-hidden className="wordmark mt-10 translate-y-[14%] bg-gradient-to-r from-[#F27405] via-[#F7931E] to-[#FDB913] bg-clip-text text-center text-[22vw] leading-[0.8] tracking-[-0.04em] text-transparent">
-          SoTechy
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

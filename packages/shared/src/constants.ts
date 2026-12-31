@@ -4,7 +4,7 @@ export const BUSINESS = {
   name: "Sotechy Shop",
   tagline: "Electronics, gadgets and home appliances",
   website: "https://www.sotechy.shop",
-  headOffice: "No. 20 Etete Road, Benin City, Nigeria",
+  headOffice: "No. 20A Etete Road, off Adesuwa Road, GRA, Benin City, Nigeria",
   founded: "August 2022",
   currency: "NGN",
 } as const;
