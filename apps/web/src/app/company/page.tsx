@@ -9,7 +9,7 @@ import { SiteHeader } from "@/components/site-header";
 export const metadata: Metadata = {
   title: "Sotechy: Company and team",
   description:
-    "Sotechy started in August 2022 as a gadget shop in Benin City. After 5,000+ orders it became a marketplace of verified stores. Meet the team and get in touch.",
+    "Sotechy started in August 2022 as a gadget shop in Benin City. After 5,000+ orders, in Q4 2026 it opened as a marketplace of verified stores. Meet the team and get in touch.",
 };
 
 const STATS = [
@@ -22,7 +22,7 @@ const STATS = [
 const TIMELINE = [
   { when: "August 2022", what: "First shop opens", text: "A gadget shop in Benin City, selling in store and online." },
   { when: "2022 to 2026", what: "5,000+ orders served", text: "Phones, TVs, fridges and more, delivered and picked up." },
-  { when: "2026", what: "Marketplace live", text: "Other stores join. Every one is verified before it can sell." },
+  { when: "Q4 2026", what: "Marketplace live", text: "Other stores join. Every one is verified before it can sell." },
   { when: "December 2026", what: "On both app stores", text: "Sotechy is live on the App Store and Google Play." },
 ];
 
@@ -119,7 +119,7 @@ export default function CompanyPage() {
               The marketplace Nigerians <span className="text-brand">can trust.</span>
             </h1>
             <p className="mt-6 max-w-2xl text-[17px] leading-relaxed text-[#FFF1DF]/80 sm:text-[19px]">
-              Sotechy started in August 2022 as a gadget shop in Benin City, selling in store and online. After 5,000+ orders, we opened it to other stores: a marketplace where every store
+              Sotechy started in August 2022 as a gadget shop in Benin City, selling in store and online. After 5,000+ orders, in Q4 2026 we opened it to other stores: a marketplace where every store
               is verified, every order earns rewards and every buyer gets a receipt they can check.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
