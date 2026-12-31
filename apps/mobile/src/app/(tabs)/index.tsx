@@ -12,7 +12,7 @@ import { HomePopup } from "@/components/home-popup";
 import { HomeSearch } from "@/components/home-search";
 import { MenuButton } from "@/components/menu";
 import { ProductRail } from "@/components/product-rail";
-import { useTagRows } from "@/components/tag-rails";
+import { mixStores, useTagRows } from "@/components/tag-rails";
 import { SupportChat } from "@/components/support-chat";
 import { MaintenanceNotice } from "@/components/maintenance";
 import { useTabBarInset } from "@/components/tab-bar";
@@ -348,7 +348,7 @@ export default function HomeScreen() {
       </View>
 
       {/* The newest from every store, featured or not */}
-      <MarketRail title="Fresh from the stores" subtitle="New from verified shops, each with its own token" items={storeItems.slice(0, ROW_SIZE)} onSeeAll={() => router.push("/stores")} />
+      <MarketRail title="Fresh from the stores" subtitle="New from verified shops, each with its own token" items={mixStores(storeItems, (x) => x.store.slug).slice(0, ROW_SIZE)} onSeeAll={() => router.push("/stores")} />
 
       {/* Marketplace stores */}
       <View>

@@ -37,6 +37,8 @@ export const catalogColumns = {
   isPublished: products.isPublished,
   isDemo: products.isDemo,
   createdAt: products.createdAt,
+  /** A marketplace store's own category for it (one of the market categories, or its own under "Other") */
+  storeCategory: products.storeCategory,
   /** The marketplace store selling it; null for Sotechy's own products */
   storeName: sql<string | null>`(select m.name from merchants m where m.id = ${products.merchantId})`,
   storeSlug: sql<string | null>`(select m.slug from merchants m where m.id = ${products.merchantId})`,
