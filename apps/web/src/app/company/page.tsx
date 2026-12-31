@@ -145,6 +145,21 @@ export default function CompanyPage() {
           ))}
         </section>
 
+        {/* Team */}
+        <section className="mx-auto mt-20 max-w-[1240px] px-4 sm:px-8">
+          <p className="mono text-xs text-brand-strong">The team</p>
+          <h2 className="display mt-3 text-[36px] leading-tight sm:text-[52px]">The people who built and run it.</h2>
+          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {TEAM.map((p) => (
+              <TeamCard key={p.name} p={p} />
+            ))}
+            <article className="flex min-h-[176px] flex-col justify-center rounded-[22px] border-[3px] border-foreground bg-brand p-5 shadow-[5px_5px_0_#17120e]">
+              <div className="display text-[48px] leading-none">5+ <span className="text-[22px]">more staff</span></div>
+              <p className="mt-2 text-[14px] leading-snug text-foreground/80">Keeping the shop, the stores and the orders running, every day from our head office in Benin City.</p>
+            </article>
+          </div>
+        </section>
+
         <VideoFeature className="mt-20" />
 
         {/* Our story */}
@@ -161,21 +176,6 @@ export default function CompanyPage() {
               </li>
             ))}
           </ol>
-        </section>
-
-        {/* Team */}
-        <section className="mx-auto mt-20 max-w-[1240px] px-4 sm:px-8">
-          <p className="mono text-xs text-brand-strong">The team</p>
-          <h2 className="display mt-3 text-[36px] leading-tight sm:text-[52px]">The people who built and run it.</h2>
-          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {TEAM.map((p) => (
-              <TeamCard key={p.name} p={p} />
-            ))}
-            <article className="flex min-h-[176px] flex-col justify-center rounded-[22px] border-[3px] border-foreground bg-brand p-5 shadow-[5px_5px_0_#17120e]">
-              <div className="display text-[48px] leading-none">5+ <span className="text-[22px]">more staff</span></div>
-              <p className="mt-2 text-[14px] leading-snug text-foreground/80">Keeping the shop, the stores and the orders running, every day from our head office in Benin City.</p>
-            </article>
-          </div>
         </section>
 
         <ShopVisit />
