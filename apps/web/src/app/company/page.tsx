@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { BUSINESS } from "@sotechy/shared";
 import { EMAIL, SiteFooter, TIKTOK_URL, TikTokLogo, X_URL, XLogo } from "@/components/site-footer";
-import { APP_URL, MERCHANT_URL, SiteHeader } from "@/components/site-header";
+import { SiteHeader } from "@/components/site-header";
 
 export const metadata: Metadata = {
   title: "Sotechy: Company and team",
@@ -248,12 +248,6 @@ export default function CompanyPage() {
             <div className="flex flex-wrap gap-3">
               <a href="/pitch" className="pop inline-flex h-12 items-center gap-2 rounded-full border-2 border-foreground bg-foreground pl-5 pr-4 text-[15px] font-bold text-[#FFF1DF]">
                 Open the pitch <Arrow />
-              </a>
-              <a href={MERCHANT_URL} className="pop inline-flex h-12 items-center rounded-full border-2 border-foreground bg-white px-5 text-[15px] font-bold">
-                Sell on Sotechy
-              </a>
-              <a href={APP_URL} className="pop inline-flex h-12 items-center rounded-full border-2 border-foreground bg-white px-5 text-[15px] font-bold">
-                Shop now
               </a>
             </div>
           </div>
