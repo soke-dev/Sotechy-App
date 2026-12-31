@@ -1,6 +1,6 @@
 // Serves the web build of the app (app.sotechy.shop): files from dist-web, and index.html for every
 // other path so links like /product/123 open the app. Hashed bundles are cached for a year.
-import { createReadStream, existsSync, statSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -55,6 +55,24 @@ const WELL_KNOWN = {
   "/.well-known/apple-app-site-association": teamId ? { applinks: { details: [{ appIDs: [`${teamId}.${APP_ID}`], components: LINK_PATHS.map((p) => ({ "/": p })) }] } } : null,
 };
 
+// The app's page, with Apple's Smart App Banner: iPhone Safari shows GET when Sotechy isn't installed and OPEN
+// when it is, opening the same page in the app
+const APP_STORE_ID = "6829889326";
+let indexHtml = null;
+const escapeAttr = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+function sendApp(req, res) {
+  indexHtml ??= readFileSync(join(root, "index.html"), "utf8");
+  const here = `https://app.sotechy.shop${(req.url ?? "/").split("#")[0]}`;
+  const meta = `<meta name="apple-itunes-app" content="app-id=${APP_STORE_ID}, app-argument=${escapeAttr(here)}">`;
+  res.writeHead(200, {
+    "Content-Type": "text/html; charset=utf-8",
+    "Cache-Control": PAGE_CACHE,
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "strict-origin-when-cross-origin",
+  });
+  res.end(indexHtml.replace("<head>", `<head>${meta}`));
+}
+
 createServer((req, res) => {
   if (req.url === "/health") {
     res.writeHead(200, { "Content-Type": "text/plain" });
@@ -72,7 +90,7 @@ createServer((req, res) => {
     res.writeHead(400);
     return res.end();
   }
-  if (existsSync(file) && statSync(file).isFile()) return send(res, file);
+  if (existsSync(file) && statSync(file).isFile() && !file.endsWith("index.html")) return send(res, file);
   // An app route: the app itself works out what to show
-  send(res, join(root, "index.html"));
+  sendApp(req, res);
 }).listen(port, () => console.log(`Sotechy web app on :${port}`));

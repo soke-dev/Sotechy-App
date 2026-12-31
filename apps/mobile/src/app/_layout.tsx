@@ -9,10 +9,11 @@ import { router, Stack, usePathname, type Href } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { AnimatedSplash } from "@/components/animated-splash";
 import { DesktopShell } from "@/components/desktop-shell";
+import { GetAppBanner } from "@/components/get-app-banner";
 import { CartDrawerProvider } from "@/components/cart-drawer";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
-import { Platform } from "react-native";
+import { Platform, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { CartFeedbackProvider } from "@/components/cart-feedback";
@@ -129,7 +130,11 @@ export default function RootLayout() {
                       <MenuProvider>
                         <StoreNotificationsProvider>
                             <AccountExtrasProvider>
-                              <ThemedNavigator />
+                              {/* On the mobile web: an invitation to the app (Android, and iPhone browsers other than Safari) */}
+                              <View style={{ flex: 1 }}>
+                                {Platform.OS === "web" && <GetAppBanner />}
+                                <ThemedNavigator />
+                              </View>
                               {/* Not on the web: a page load should be quick */}
                               {intro && Platform.OS !== "web" && <AnimatedSplash ready onDone={() => setIntro(false)} />}
                               {/* A downloaded app update: restart before carrying on */}
